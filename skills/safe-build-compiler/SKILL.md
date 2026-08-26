@@ -14,7 +14,7 @@ Turn one proposed AI build request into a reviewable four-file contract. Use thi
 3. Separate `scope.in` from `scope.out` and make prohibited actions explicit.
 4. Choose `personal` or `controlled`. Use `controlled` when organizational controls, protected systems, governed credentials, or auditable isolation are required.
 5. Read [references/build-pack-format.md](references/build-pack-format.md), then create exactly four files from `assets/build-pack-template/` under the target project's `.safe-build/` directory.
-6. For `controlled`, set `isolationEvidenceRequired: true` and require an `isolation_evidence` artifact.
+6. For `controlled`, set `isolationEvidenceRequired: true` and require both `isolation_evidence` and `human_acceptance` artifacts.
 7. Check that acceptance cases are deterministic and that every required claim has corresponding delivery evidence.
 8. Show a concise summary to a human before treating the Build Pack as frozen.
 

@@ -44,6 +44,8 @@ Defines what an implementation attempt may and may not do.
 - `humanApproval`: Actions or freeze points requiring a human decision.
 - `isolationEvidenceRequired`: `true` only when the delivery must prove an isolation boundary. It must be `true` for `controlled`.
 
+Whenever `isolationEvidenceRequired` is `true`, the artifact contract must require `isolation_evidence`.
+
 Do not put a secret value in this file. A credential mode describes policy, not credential content.
 
 ## acceptance.yaml
@@ -80,7 +82,7 @@ Supported `type` values:
 - `isolation_evidence`
 - `human_acceptance`
 
-For `controlled`, require `isolation_evidence`. Add `human_acceptance` only when the request genuinely needs a recorded human decision.
+For `controlled`, require both `isolation_evidence` and `human_acceptance`.
 
 ## Human confirmation summary
 
