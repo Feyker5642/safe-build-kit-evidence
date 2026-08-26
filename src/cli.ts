@@ -1,6 +1,10 @@
 #!/usr/bin/env node
 
-import { validateBuildPack, type ValidationIssue } from "./validate.js";
+import {
+  validateBuildPack,
+  type ValidationIssue,
+  type ValidationResult,
+} from "./validate.js";
 import {
   verifyDelivery,
   type VerifyOptions,
@@ -21,7 +25,7 @@ function operationalUsage(usage: string): void {
   process.exitCode = 2;
 }
 
-function outputResult(result: VerifyResult): void {
+function outputResult(result: ValidationResult | VerifyResult): void {
   const output = result.status === "PASS" ? console.log : console.error;
   output(result.status);
   for (const issue of result.issues) output(formatIssue(issue));
@@ -100,14 +104,7 @@ async function main(): Promise<void> {
     return;
   }
   const result = await validateBuildPack(directory);
-  const output = result.status === "PASS" ? console.log : console.error;
-
-  output(result.status);
-  for (const issue of result.issues) {
-    output(formatIssue(issue));
-  }
-
-  process.exitCode = result.exitCode;
+  outputResult(result);
 }
 
 try {

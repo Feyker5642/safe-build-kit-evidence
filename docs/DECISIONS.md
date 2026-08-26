@@ -54,11 +54,14 @@
 - **Decision**：`allowedPaths` 與 `forbiddenPaths` 大小寫敏感，只接受 repository-relative UTF-8 Git path 與 `/` 分隔符；結尾 `/` 表示目錄前綴，其餘為精確檔案。V0.1 拒絕 Glob。
 - **Reason**：Git tree 才是 Commit 驗證的正本；不依賴 Windows 或其他 Host 檔案系統的大小寫與分隔符行為。
 - **Tradeoff**：使用者不能用 `**` 等簡寫，且 Windows 使用者仍須在 Build Pack 內寫 `/`。
-- **Revisit trigger**：只有在 exact／prefix 無法合理描述真實 Build Pack 時，才以獨立 Schema 決策評估受限 Glob，不直接套用 Host shell 規則。
+- **V0.1 enforcement split**：完整 path grammar 目前只由 `safe-build verify` 執法；`safe-build validate` 尚未檢查這套 grammar，因此同一份 Build Pack 可能 `validate PASS`，但在 `verify` 因 path grammar 而 `FAIL`。這是已知的 V0.1 執法分界。
+- **Revisit trigger**：當 M3／M4 需要單一 canonical Build Pack validation，或出現第二個 consumer 必須重新實作相同 grammar 時，另開獨立決策評估是否搬入 `inspectBuildPack`；本決策不直接引入 Glob 或 Host shell 規則。只有在 exact／prefix 無法合理描述真實 Build Pack 時，才以獨立 Schema 決策評估受限 Glob。
 
 ## D009 — Evidence Hash 證明一致性，不證明來源真實
 
 - **Decision**：Evidence Manifest 以 `baseCommit`、`headCommit`、Build Pack Hash、Artifact path、SHA-256 與封閉 status 綁定一次交付；Verifier 自行重算 Hash，但不驗證 Artifact 產生者或核准者身分。
 - **Reason**：M2 能確定性證明指定檔案與 Manifest 一致，卻不能在不執行測試、不管理憑證及不加入簽章系統的邊界內證明內容真實。
-- **Tradeoff**：`PASS` 不是測試確實執行、隔離真實存在或人類身分可信的證明。
+- **Risk reduction**：Verifier 以 `lstat` 檢查 Evidence 根目錄與每個路徑片段、以 `realpath` 確認 containment、以開啟檔案前後的 size／mtime／ctime 檢查與 Hash 重算偵測讀取期間變更，並在驗證尾端重新讀取 Build Pack inputs 核對 Hash。
+- **Tradeoff**：上述措施降低輸入在驗證期間被替換的風險，但不能完全消除 filesystem TOCTOU race；`PASS` 也不是測試確實執行、隔離真實存在或人類身分可信的證明。
+- **V0.1 boundary**：不提供 kernel-level immutable snapshot、`openat2 RESOLVE_BENEATH`、filesystem transaction，或 cryptographically authenticated evidence producer。
 - **Revisit trigger**：若未來有明確的 provenance 或簽章產品需求，另立里程碑與信任模型，不擴張 M2 的 PASS 語意。

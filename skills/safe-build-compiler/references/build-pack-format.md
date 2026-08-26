@@ -114,7 +114,54 @@ The Manifest stores resolved `baseCommit` and `headCommit` OIDs, not mutable bra
 
 An absent required Manifest entry produces `BLOCKED`. A present entry whose file is missing or unreadable produces `OPERATIONAL_ERROR`. A present file whose recomputed Hash differs produces `FAIL`.
 
-The Build Pack Hash is computed over the raw bytes of the fixed four files. YAML whitespace changes therefore change the Hash.
+### Build Pack Hash byte framing
+
+`buildPackHash` 使用 SHA-256，輸入不是 YAML object，也不做換行正規化、BOM 移除或重新序列化。所有文字 framing 都依下列規則轉成 bytes：
+
+1. 先加入 UTF-8 bytes `safe-build-pack-v1`，再加入一個 `0x00` byte。也就是 domain separator `safe-build-pack-v1\0`。
+2. 依固定順序處理四份檔案：
+   1. `quest.yaml`
+   2. `policy.yaml`
+   3. `acceptance.yaml`
+   4. `artifact-contract.yaml`
+3. 每份檔案依序加入：
+   - filename 的 UTF-8 bytes；
+   - 一個 `0x00` filename separator；
+   - raw file bytes 長度的 base-10 ASCII digits，等同 JavaScript `String(content.byteLength)`，沒有正負號或前導零；
+   - 一個 `0x00` length separator；
+   - 未改寫的 raw file bytes；
+   - 一個 `0x00` trailing separator。
+4. 對完整 byte stream 計算 SHA-256，輸出 64 個 lowercase hexadecimal 字元。
+
+等價 pseudo-code：
+
+```text
+H = SHA256()
+H.update(UTF8("safe-build-pack-v1"))
+H.update(byte(0))
+for filename in [
+  "quest.yaml",
+  "policy.yaml",
+  "acceptance.yaml",
+  "artifact-contract.yaml"
+]:
+  content = readRawBytes(filename)
+  H.update(UTF8(filename))
+  H.update(byte(0))
+  H.update(ASCII(base10(content.byteLength)))
+  H.update(byte(0))
+  H.update(content)
+  H.update(byte(0))
+buildPackHash = lowercaseHex(H.digest())
+```
+
+因此任何 raw byte 差異，包括 YAML 空白或換行差異，都會改變 Build Pack Hash。
+
+### Filesystem replacement boundary
+
+Safe Build Verify 以 `lstat`、`realpath` containment、檔案 size／mtime／ctime 前後檢查、Hash 重算，以及驗證尾端的 Build Pack input recheck，降低檔案在驗證期間被替換的風險。
+
+這些措施不能完全消除 filesystem TOCTOU race。V0.1 不提供 kernel-level immutable snapshot、`openat2 RESOLVE_BENEATH`、filesystem transaction，或 cryptographically authenticated evidence producer；不得把 `PASS` 解讀為上述保證。
 
 M2 `PASS` proves Commit-range and Evidence-package consistency only. It does not prove that tests ran honestly, isolation is authentic, the producer is trusted, or a named human actually approved the delivery.
 

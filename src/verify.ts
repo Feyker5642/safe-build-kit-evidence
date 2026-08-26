@@ -205,8 +205,14 @@ async function confirmGitRepository(repository: string): Promise<void> {
       "rev-parse",
       "--is-inside-work-tree",
     ]);
-  } catch {
-    throw new StableOperationalError("NOT_A_GIT_REPOSITORY");
+  } catch (error: unknown) {
+    if (
+      error instanceof StableOperationalError &&
+      error.code === "GIT_COMMAND_FAILED"
+    ) {
+      throw new StableOperationalError("NOT_A_GIT_REPOSITORY");
+    }
+    throw error;
   }
   if (decodeUtf8(output, "GIT_REPOSITORY_OUTPUT_INVALID").trim() !== "true") {
     throw new StableOperationalError("NOT_A_GIT_REPOSITORY");
@@ -225,8 +231,14 @@ async function resolveCommit(repository: string, ref: string): Promise<string> {
       "--end-of-options",
       `${ref}^{commit}`,
     ]);
-  } catch {
-    throw new StableOperationalError("GIT_REF_NOT_COMMIT");
+  } catch (error: unknown) {
+    if (
+      error instanceof StableOperationalError &&
+      error.code === "GIT_COMMAND_FAILED"
+    ) {
+      throw new StableOperationalError("GIT_REF_NOT_COMMIT");
+    }
+    throw error;
   }
   const oid = decodeUtf8(output, "GIT_REF_OUTPUT_INVALID").trim();
   if (!/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/.test(oid)) {

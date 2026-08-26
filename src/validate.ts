@@ -143,24 +143,34 @@ function escapeJsonPointer(value: string): string {
   return value.replaceAll("~", "~0").replaceAll("/", "~1");
 }
 
+function escapeIssuePathControls(value: string): string {
+  return value.replace(
+    /[\u0000-\u001f\u007f-\u009f\u2028\u2029]/gu,
+    (character) =>
+      "\\u" +
+      character.charCodeAt(0).toString(16).toUpperCase().padStart(4, "0"),
+  );
+}
+
 export function issuePath(error: ErrorObject): string {
+  let path: string;
   if (
     error.keyword === "required" &&
     "missingProperty" in error.params &&
     typeof error.params.missingProperty === "string"
   ) {
-    return `${error.instancePath}/${escapeJsonPointer(error.params.missingProperty)}`;
-  }
-
-  if (
+    path = `${error.instancePath}/${escapeJsonPointer(error.params.missingProperty)}`;
+  } else if (
     error.keyword === "additionalProperties" &&
     "additionalProperty" in error.params &&
     typeof error.params.additionalProperty === "string"
   ) {
-    return `${error.instancePath}/${escapeJsonPointer(error.params.additionalProperty)}`;
+    path = `${error.instancePath}/${escapeJsonPointer(error.params.additionalProperty)}`;
+  } else {
+    path = error.instancePath || "<root>";
   }
 
-  return error.instancePath || "<root>";
+  return escapeIssuePathControls(path);
 }
 
 export function parseSafeYaml(

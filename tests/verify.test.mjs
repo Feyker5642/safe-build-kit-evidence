@@ -28,6 +28,10 @@ const exampleBuildPack = resolve(
   ".safe-build",
 );
 const cliPath = resolve(projectRoot, "dist", "cli.js");
+const hostileControlKey =
+  "unsafe~/\u0000\n\r\t\u001b\u001f\u007f\u009f\u2028\u2029名稱";
+const escapedHostileControlPath =
+  "/unsafe~0~1\\u0000\\u000A\\u000D\\u0009\\u001B\\u001F\\u007F\\u009F\\u2028\\u2029名稱";
 const buildPackFiles = [
   "quest.yaml",
   "policy.yaml",
@@ -566,6 +570,43 @@ test("a non-Git repository is an operational error", async () => {
   assertCategory(result, "OPERATIONAL_ERROR", 2, "NOT_A_GIT_REPOSITORY");
 });
 
+test("a missing Git executable preserves the execution error", async () => {
+  const fixture = await createPersonalFixture();
+  const environment = Object.fromEntries(
+    Object.entries(process.env).filter(
+      ([name]) => name.toLowerCase() !== "path",
+    ),
+  );
+  environment.PATH = "";
+  const arguments_ = [
+    cliPath,
+    "verify",
+    fixture.buildPackDirectory,
+    "--repo",
+    fixture.repository,
+    "--base",
+    fixture.baseCommit,
+    "--head",
+    fixture.headCommit,
+    "--evidence",
+    fixture.evidenceDirectory,
+  ];
+
+  const first = await execFileResult(process.execPath, arguments_, {
+    env: environment,
+  });
+  const second = await execFileResult(process.execPath, arguments_, {
+    env: environment,
+  });
+
+  assertCategory(first, "OPERATIONAL_ERROR", 2, "GIT_EXECUTION_FAILED");
+  assert.doesNotMatch(
+    first.stderr,
+    /NOT_A_GIT_REPOSITORY|GIT_REF_NOT_COMMIT/,
+  );
+  assert.deepEqual(second, first);
+});
+
 test("malformed manifest YAML is an operational error", async () => {
   const fixture = await createPersonalFixture();
   await writeFile(manifestPath(fixture), "version: [\n", "utf8");
@@ -606,6 +647,41 @@ test("manifest schema failure is an operational error", async () => {
   const result = await runVerify(fixture);
 
   assertCategory(result, "OPERATIONAL_ERROR", 2, "MANIFEST_SCHEMA");
+});
+
+test("the dist CLI canonically escapes control characters in manifest issue paths", async () => {
+  const fixture = await createPersonalFixture();
+  await updateManifest(fixture, (manifest) => {
+    manifest[hostileControlKey] = true;
+  });
+
+  const first = await runVerify(fixture);
+  const second = await runVerify(fixture);
+  const normalizedStderr = first.stderr.replaceAll("\r\n", "\n");
+
+  assert.equal(first.exitCode, 2);
+  assert.equal(first.stdout, "");
+  assert.equal(
+    normalizedStderr,
+    "OPERATIONAL_ERROR\nevidence-manifest.yaml " +
+      escapedHostileControlPath +
+      " MANIFEST_SCHEMA must NOT have additional properties\n",
+  );
+  assert.deepEqual(second, first);
+  assert.equal(normalizedStderr.split("\n").length, 3);
+  assert.equal(normalizedStderr.includes("\r"), false);
+  for (const character of [
+    "\u0000",
+    "\t",
+    "\u001b",
+    "\u001f",
+    "\u007f",
+    "\u009f",
+    "\u2028",
+    "\u2029",
+  ]) {
+    assert.equal(first.stderr.includes(character), false);
+  }
 });
 
 test("duplicate manifest artifact IDs are an operational error", async () => {

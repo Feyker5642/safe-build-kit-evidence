@@ -33,6 +33,10 @@ const controlledBuildPack = resolve(
   "controlled-valid",
 );
 const cliPath = resolve(projectRoot, "dist", "cli.js");
+const hostileControlKey =
+  "unsafe~/\u0000\n\r\t\u001b\u001f\u007f\u009f\u2028\u2029名稱";
+const escapedHostileControlPath =
+  "/unsafe~0~1\\u0000\\u000A\\u000D\\u0009\\u001B\\u001F\\u007F\\u009F\\u2028\\u2029名稱";
 
 async function copyExampleBuildPack() {
   const temporaryRoot = await mkdtemp(join(tmpdir(), "safe-build-kit m1 "));
@@ -567,6 +571,41 @@ test("the dist CLI returns exit code 1 with field-level validation details", asy
   assert.equal(result.stdout, "");
   assert.match(result.stderr, /^VALIDATION_FAIL\r?\n/);
   assert.match(result.stderr, /quest\.yaml \/profile .*allowed values/);
+});
+
+test("the dist CLI canonically escapes control characters in validation issue paths", async () => {
+  const buildPackDirectory = await copyExampleBuildPack();
+  await updateDocument(buildPackDirectory, "quest.yaml", (quest) => {
+    quest[hostileControlKey] = true;
+  });
+
+  const first = await runCli(["validate", buildPackDirectory]);
+  const second = await runCli(["validate", buildPackDirectory]);
+  const normalizedStderr = first.stderr.replaceAll("\r\n", "\n");
+
+  assert.equal(first.exitCode, 1);
+  assert.equal(first.stdout, "");
+  assert.equal(
+    normalizedStderr,
+    "VALIDATION_FAIL\nquest.yaml " +
+      escapedHostileControlPath +
+      " must NOT have additional properties\n",
+  );
+  assert.deepEqual(second, first);
+  assert.equal(normalizedStderr.split("\n").length, 3);
+  assert.equal(normalizedStderr.includes("\r"), false);
+  for (const character of [
+    "\u0000",
+    "\t",
+    "\u001b",
+    "\u001f",
+    "\u007f",
+    "\u009f",
+    "\u2028",
+    "\u2029",
+  ]) {
+    assert.equal(first.stderr.includes(character), false);
+  }
 });
 
 test("the dist CLI returns exit code 2 for a missing fixed file", async () => {
