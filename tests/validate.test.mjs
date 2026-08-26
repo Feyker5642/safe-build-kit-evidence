@@ -26,12 +26,33 @@ const exampleBuildPack = resolve(
   "quote-intake",
   ".safe-build",
 );
+const controlledBuildPack = resolve(
+  projectRoot,
+  "tests",
+  "fixtures",
+  "controlled-valid",
+);
 const cliPath = resolve(projectRoot, "dist", "cli.js");
 
 async function copyExampleBuildPack() {
   const temporaryRoot = await mkdtemp(join(tmpdir(), "safe-build-kit m1 "));
   const buildPackDirectory = join(temporaryRoot, "pack with spaces");
   await cp(exampleBuildPack, buildPackDirectory, { recursive: true });
+  return buildPackDirectory;
+}
+
+async function copyBuildPackWithTaggedTitle(tag) {
+  const buildPackDirectory = await copyExampleBuildPack();
+  const questPath = join(buildPackDirectory, "quest.yaml");
+  const title = 'title: "Synthetic cosmetic carton quote intake"';
+  const content = await readFile(questPath, "utf8");
+
+  assert.ok(content.includes(title));
+  await writeFile(
+    questPath,
+    content.replace(title, `title: ${tag} "Synthetic cosmetic carton quote intake"`),
+    "utf8",
+  );
   return buildPackDirectory;
 }
 
@@ -153,9 +174,47 @@ test("invalid YAML is an operational error", async () => {
   assert.equal(result.exitCode, 2);
   assert.equal(result.issues.length, 1);
   assert.equal(result.issues[0].file, "quest.yaml");
-  assert.equal(result.issues[0].path, "<root>");
-  assert.match(result.issues[0].reason, /^YAML parse error:/);
+  assert.equal(result.issues[0].path, "line 2, column 1");
+  assert.equal(result.issues[0].reason, "YAML BAD_INDENT");
 });
+
+for (const [name, tag] of [
+  ["dangerous", "!!js/function"],
+  ["unknown", "!unknown"],
+]) {
+  test(`${name} YAML tags are stable operational errors`, async () => {
+    const buildPackDirectory = await copyBuildPackWithTaggedTitle(tag);
+    const before = await hashBuildPack(buildPackDirectory);
+
+    const validationResult = await validateBuildPack(buildPackDirectory);
+
+    assert.deepEqual(validationResult, {
+      status: "OPERATIONAL_ERROR",
+      exitCode: 2,
+      issues: [
+        {
+          file: "quest.yaml",
+          path: "line 3, column 8",
+          reason: "YAML TAG_RESOLVE_FAILED",
+        },
+      ],
+    });
+
+    const firstCliResult = await runCli(["validate", buildPackDirectory]);
+    const secondCliResult = await runCli(["validate", buildPackDirectory]);
+
+    assert.equal(firstCliResult.exitCode, 2);
+    assert.equal(firstCliResult.stdout, "");
+    assert.match(
+      firstCliResult.stderr,
+      /^OPERATIONAL_ERROR\r?\nquest\.yaml line 3, column 8 YAML TAG_RESOLVE_FAILED\r?\n$/,
+    );
+    assert.deepEqual(secondCliResult, firstCliResult);
+    assert.doesNotMatch(firstCliResult.stderr, /node:\d+|YAMLWarning|^\s*at /m);
+    assert.doesNotMatch(firstCliResult.stderr, /[A-Za-z]:[\\/]/);
+    assert.equal(await hashBuildPack(buildPackDirectory), before);
+  });
+}
 
 test("a missing required field is a validation failure", async () => {
   const buildPackDirectory = await copyExampleBuildPack();
@@ -255,6 +314,23 @@ test("a personal profile may require isolation evidence when the artifact is pre
   const result = await validateBuildPack(buildPackDirectory);
 
   assert.deepEqual(result, { status: "PASS", exitCode: 0, issues: [] });
+});
+
+test("a complete controlled Build Pack passes without evidence files", async () => {
+  const before = await hashBuildPack(controlledBuildPack);
+
+  const validationResult = await validateBuildPack(controlledBuildPack);
+  const cliResult = await runCli(["validate", controlledBuildPack]);
+
+  assert.deepEqual(validationResult, {
+    status: "PASS",
+    exitCode: 0,
+    issues: [],
+  });
+  assert.equal(cliResult.exitCode, 0);
+  assert.equal(cliResult.stdout.trim(), "PASS");
+  assert.equal(cliResult.stderr, "");
+  assert.equal(await hashBuildPack(controlledBuildPack), before);
 });
 
 test("a controlled profile requires the isolation policy flag", async () => {
@@ -467,12 +543,16 @@ test("policy.allowedCommands is treated as data and never executed", async () =>
 
 test("the dist CLI validates a Windows path containing spaces", async () => {
   const buildPackDirectory = await copyExampleBuildPack();
+  const before = await hashBuildPack(buildPackDirectory);
 
-  const result = await runCli(["validate", buildPackDirectory]);
+  const firstResult = await runCli(["validate", buildPackDirectory]);
+  const secondResult = await runCli(["validate", buildPackDirectory]);
 
-  assert.equal(result.exitCode, 0);
-  assert.equal(result.stdout.trim(), "PASS");
-  assert.equal(result.stderr, "");
+  assert.equal(firstResult.exitCode, 0);
+  assert.equal(firstResult.stdout.trim(), "PASS");
+  assert.equal(firstResult.stderr, "");
+  assert.deepEqual(secondResult, firstResult);
+  assert.equal(await hashBuildPack(buildPackDirectory), before);
 });
 
 test("the dist CLI returns exit code 1 with field-level validation details", async () => {

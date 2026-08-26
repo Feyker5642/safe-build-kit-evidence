@@ -6,7 +6,7 @@ import {
   type ValidateFunction,
 } from "ajv";
 import { Ajv2020 } from "ajv/dist/2020.js";
-import { parse } from "yaml";
+import { LineCounter, parseDocument } from "yaml";
 
 export type ValidationStatus =
   | "PASS"
@@ -208,13 +208,43 @@ export async function validateBuildPack(
     }
 
     try {
-      documents[file] = parse(content) as unknown;
-    } catch (error: unknown) {
-      const reason =
-        error instanceof Error
-          ? `YAML parse error: ${error.message.split("\n", 1)[0]}`
-          : "YAML parse error: unknown parser error";
-      issues.push({ file, path: "<root>", reason });
+      const lineCounter = new LineCounter();
+      const document = parseDocument(content, {
+        lineCounter,
+        prettyErrors: false,
+        schema: "core",
+      });
+      const diagnostics = [...document.errors, ...document.warnings].sort(
+        (left, right) => {
+          const positionOrder =
+            left.pos[0] - right.pos[0] || left.pos[1] - right.pos[1];
+          if (positionOrder !== 0) return positionOrder;
+          return left.code < right.code ? -1 : left.code > right.code ? 1 : 0;
+        },
+      );
+
+      if (diagnostics.length > 0) {
+        for (const diagnostic of diagnostics) {
+          const { line, col } =
+            diagnostic.pos[0] < 0
+              ? { line: 0, col: 0 }
+              : lineCounter.linePos(diagnostic.pos[0]);
+          issues.push({
+            file,
+            path: `line ${line}, column ${col}`,
+            reason: `YAML ${diagnostic.code}`,
+          });
+        }
+        continue;
+      }
+
+      documents[file] = document.toJS() as unknown;
+    } catch {
+      issues.push({
+        file,
+        path: "<root>",
+        reason: "YAML PARSER_FAILURE",
+      });
     }
   }
 
