@@ -16,10 +16,10 @@
 
 ## M2 — safe-build verify
 
-- **目標**：依 Build Pack 檢查 Coding Agent 提交的檔案、測試結果與必要證據。
-- **交付**：`safe-build verify`、PASS／FAIL／BLOCKED 判定、Artifact Contract 檢查及受控模式隔離證據 Gate。
-- **Exit Gate**：缺少必要證據不能通過；明確違規回傳 FAIL；controlled 缺少隔離證據回傳 BLOCKED；結果可重現。
-- **Non-goals**：執行 Agent、提供 Sandbox、替使用者核准動作或修改正式系統。
+- **目標**：依 Build Pack 唯讀檢查 Commit 對 Commit 的 Git 範圍、交付狀態與必要 Evidence。
+- **交付**：`safe-build verify`、Evidence Manifest Schema、PASS／FAIL／BLOCKED／OPERATIONAL_ERROR 判定、Path／Hash／status 檢查及受控模式隔離證據 Gate。
+- **Exit Gate**：refs 固定為 Commit OID；缺少必要 Manifest entry 不能通過；Manifest 指向的檔案損壞會停止；明確違規回傳 FAIL；controlled 缺少實際隔離或人工接受 Evidence 回傳 BLOCKED；相同輸入結果可重現且不修改輸入。
+- **Non-goals**：執行 Agent、測試、Build、命令或 Artifact；提供 Sandbox；驗證 Evidence 來源身分或內容真實；替使用者核准動作；修改正式系統。
 
 ## M3 — safe-build report
 

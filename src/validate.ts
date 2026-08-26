@@ -25,16 +25,16 @@ export interface ValidationResult {
   issues: ValidationIssue[];
 }
 
-const buildPackFiles = [
+export const buildPackFiles = [
   "quest.yaml",
   "policy.yaml",
   "acceptance.yaml",
   "artifact-contract.yaml",
 ] as const;
 
-type BuildPackFile = (typeof buildPackFiles)[number];
+export type BuildPackFile = (typeof buildPackFiles)[number];
 
-interface QuestDocument {
+export interface QuestDocument {
   profile: "personal" | "controlled";
   scope: {
     in: string[];
@@ -42,24 +42,48 @@ interface QuestDocument {
   };
 }
 
-interface PolicyDocument {
+export interface PolicyDocument {
   allowedPaths: string[];
   forbiddenPaths: string[];
   isolationEvidenceRequired: boolean;
 }
 
-interface AcceptanceDocument {
+export interface AcceptanceDocument {
   cases: Array<{
     id: string;
   }>;
 }
 
-interface ArtifactContractDocument {
+export interface ArtifactContractDocument {
   required: Array<{
     id: string;
     type: string;
     required: boolean;
   }>;
+}
+
+export interface BuildPackDocuments {
+  "quest.yaml": QuestDocument;
+  "policy.yaml": PolicyDocument;
+  "acceptance.yaml": AcceptanceDocument;
+  "artifact-contract.yaml": ArtifactContractDocument;
+}
+
+export interface LoadedBuildPack {
+  directory: string;
+  documents: BuildPackDocuments;
+  rawFiles: Record<BuildPackFile, Buffer>;
+}
+
+export interface BuildPackInspection {
+  result: ValidationResult;
+  buildPack: LoadedBuildPack | null;
+}
+
+export interface SafeYamlResult {
+  ok: boolean;
+  value: unknown;
+  issues: ValidationIssue[];
 }
 
 const schemaFiles: Record<BuildPackFile, string> = {
@@ -92,7 +116,7 @@ function validationFailure(issues: ValidationIssue[]): ValidationResult {
 async function createValidators(): Promise<
   Record<BuildPackFile, ValidateFunction>
 > {
-  const ajv = new Ajv2020({ allErrors: true, strict: true });
+  const ajv = createStrictAjv();
   const validators = {} as Record<BuildPackFile, ValidateFunction>;
 
   for (const file of buildPackFiles) {
@@ -106,6 +130,10 @@ async function createValidators(): Promise<
   return validators;
 }
 
+export function createStrictAjv(): Ajv2020 {
+  return new Ajv2020({ allErrors: true, strict: true });
+}
+
 function getValidators(): Promise<Record<BuildPackFile, ValidateFunction>> {
   validatorsPromise ??= createValidators();
   return validatorsPromise;
@@ -115,7 +143,7 @@ function escapeJsonPointer(value: string): string {
   return value.replaceAll("~", "~0").replaceAll("/", "~1");
 }
 
-function issuePath(error: ErrorObject): string {
+export function issuePath(error: ErrorObject): string {
   if (
     error.keyword === "required" &&
     "missingProperty" in error.params &&
@@ -133,6 +161,60 @@ function issuePath(error: ErrorObject): string {
   }
 
   return error.instancePath || "<root>";
+}
+
+export function parseSafeYaml(
+  file: string,
+  content: string,
+): SafeYamlResult {
+  try {
+    const lineCounter = new LineCounter();
+    const document = parseDocument(content, {
+      lineCounter,
+      prettyErrors: false,
+      schema: "core",
+    });
+    const diagnostics = [...document.errors, ...document.warnings].sort(
+      (left, right) => {
+        const positionOrder =
+          left.pos[0] - right.pos[0] || left.pos[1] - right.pos[1];
+        if (positionOrder !== 0) return positionOrder;
+        return left.code < right.code ? -1 : left.code > right.code ? 1 : 0;
+      },
+    );
+
+    if (diagnostics.length > 0) {
+      return {
+        ok: false,
+        value: undefined,
+        issues: diagnostics.map((diagnostic) => {
+          const { line, col } =
+            diagnostic.pos[0] < 0
+              ? { line: 0, col: 0 }
+              : lineCounter.linePos(diagnostic.pos[0]);
+          return {
+            file,
+            path: `line ${line}, column ${col}`,
+            reason: `YAML ${diagnostic.code}`,
+          };
+        }),
+      };
+    }
+
+    return { ok: true, value: document.toJS() as unknown, issues: [] };
+  } catch {
+    return {
+      ok: false,
+      value: undefined,
+      issues: [
+        {
+          file,
+          path: "<root>",
+          reason: "YAML PARSER_FAILURE",
+        },
+      ],
+    };
+  }
 }
 
 function addDuplicateIdIssues(
@@ -158,12 +240,13 @@ function addDuplicateIdIssues(
   });
 }
 
-export async function validateBuildPack(
+export async function inspectBuildPack(
   directory: string,
-): Promise<ValidationResult> {
+): Promise<BuildPackInspection> {
   const buildPackDirectory = resolve(directory);
   const issues: ValidationIssue[] = [];
   const documents = {} as Record<BuildPackFile, unknown>;
+  const rawFiles = {} as Record<BuildPackFile, Buffer>;
 
   for (const file of buildPackFiles) {
     try {
@@ -191,13 +274,14 @@ export async function validateBuildPack(
   }
 
   if (issues.length > 0) {
-    return operationalError(issues);
+    return { result: operationalError(issues), buildPack: null };
   }
 
   for (const file of buildPackFiles) {
-    let content: string;
+    let content: Buffer;
     try {
-      content = await readFile(join(buildPackDirectory, file), "utf8");
+      content = await readFile(join(buildPackDirectory, file));
+      rawFiles[file] = content;
     } catch {
       issues.push({
         file,
@@ -207,62 +291,29 @@ export async function validateBuildPack(
       continue;
     }
 
-    try {
-      const lineCounter = new LineCounter();
-      const document = parseDocument(content, {
-        lineCounter,
-        prettyErrors: false,
-        schema: "core",
-      });
-      const diagnostics = [...document.errors, ...document.warnings].sort(
-        (left, right) => {
-          const positionOrder =
-            left.pos[0] - right.pos[0] || left.pos[1] - right.pos[1];
-          if (positionOrder !== 0) return positionOrder;
-          return left.code < right.code ? -1 : left.code > right.code ? 1 : 0;
-        },
-      );
-
-      if (diagnostics.length > 0) {
-        for (const diagnostic of diagnostics) {
-          const { line, col } =
-            diagnostic.pos[0] < 0
-              ? { line: 0, col: 0 }
-              : lineCounter.linePos(diagnostic.pos[0]);
-          issues.push({
-            file,
-            path: `line ${line}, column ${col}`,
-            reason: `YAML ${diagnostic.code}`,
-          });
-        }
-        continue;
-      }
-
-      documents[file] = document.toJS() as unknown;
-    } catch {
-      issues.push({
-        file,
-        path: "<root>",
-        reason: "YAML PARSER_FAILURE",
-      });
-    }
+    const parsed = parseSafeYaml(file, content.toString("utf8"));
+    issues.push(...parsed.issues);
+    if (parsed.ok) documents[file] = parsed.value;
   }
 
   if (issues.length > 0) {
-    return operationalError(issues);
+    return { result: operationalError(issues), buildPack: null };
   }
 
   let validators: Record<BuildPackFile, ValidateFunction>;
   try {
     validators = await getValidators();
   } catch {
-    return operationalError([
-      {
-        file: "<schemas>",
-        path: "<root>",
-        reason: "validator schemas cannot be loaded",
-      },
-    ]);
+    return {
+      result: operationalError([
+        {
+          file: "<schemas>",
+          path: "<root>",
+          reason: "validator schemas cannot be loaded",
+        },
+      ]),
+      buildPack: null,
+    };
   }
 
   for (const file of buildPackFiles) {
@@ -279,7 +330,7 @@ export async function validateBuildPack(
   }
 
   if (issues.length > 0) {
-    return validationFailure(issues);
+    return { result: validationFailure(issues), buildPack: null };
   }
 
   const quest = documents["quest.yaml"] as QuestDocument;
@@ -362,12 +413,25 @@ export async function validateBuildPack(
   );
 
   if (issues.length > 0) {
-    return validationFailure(issues);
+    return { result: validationFailure(issues), buildPack: null };
   }
 
   return {
-    status: "PASS",
-    exitCode: 0,
-    issues: [],
+    result: {
+      status: "PASS",
+      exitCode: 0,
+      issues: [],
+    },
+    buildPack: {
+      directory: buildPackDirectory,
+      documents: documents as unknown as BuildPackDocuments,
+      rawFiles,
+    },
   };
+}
+
+export async function validateBuildPack(
+  directory: string,
+): Promise<ValidationResult> {
+  return (await inspectBuildPack(directory)).result;
 }

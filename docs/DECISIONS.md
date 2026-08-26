@@ -41,3 +41,24 @@
 - **Reason**：先證明契約格式與確定性驗證有用，再承擔平台營運與介面成本。
 - **Tradeoff**：早期使用者需在本機與版本控制流程中操作。
 - **Revisit trigger**：當公開使用已證明多人檢視、權限或歷史查詢無法由現有工具滿足時，再評估獨立平台。
+
+## D007 — M2 只驗證 Commit 對 Commit
+
+- **Decision**：M2 V0.1 要求明確的 Base 與 Head Git ref，先各自解析成不可變 Commit OID，再以兩個 OID 取得 changed paths；不支援 Working Tree、staged 或 untracked 模式。
+- **Reason**：固定 Commit tree 能讓本機與後續 GitHub Action 使用同一套輸入與判定，避免驗證途中 Working Tree 改變。
+- **Tradeoff**：尚未 Commit 的本機修改不能由 M2 驗證。
+- **Revisit trigger**：只有當 Commit 模式已穩定，而真實使用明確需要提交前檢查時，才另行設計 Working Tree 模式，不把兩種語意混在 V0.1。
+
+## D008 — Policy Path 使用可攜的 Git 路徑語意
+
+- **Decision**：`allowedPaths` 與 `forbiddenPaths` 大小寫敏感，只接受 repository-relative UTF-8 Git path 與 `/` 分隔符；結尾 `/` 表示目錄前綴，其餘為精確檔案。V0.1 拒絕 Glob。
+- **Reason**：Git tree 才是 Commit 驗證的正本；不依賴 Windows 或其他 Host 檔案系統的大小寫與分隔符行為。
+- **Tradeoff**：使用者不能用 `**` 等簡寫，且 Windows 使用者仍須在 Build Pack 內寫 `/`。
+- **Revisit trigger**：只有在 exact／prefix 無法合理描述真實 Build Pack 時，才以獨立 Schema 決策評估受限 Glob，不直接套用 Host shell 規則。
+
+## D009 — Evidence Hash 證明一致性，不證明來源真實
+
+- **Decision**：Evidence Manifest 以 `baseCommit`、`headCommit`、Build Pack Hash、Artifact path、SHA-256 與封閉 status 綁定一次交付；Verifier 自行重算 Hash，但不驗證 Artifact 產生者或核准者身分。
+- **Reason**：M2 能確定性證明指定檔案與 Manifest 一致，卻不能在不執行測試、不管理憑證及不加入簽章系統的邊界內證明內容真實。
+- **Tradeoff**：`PASS` 不是測試確實執行、隔離真實存在或人類身分可信的證明。
+- **Revisit trigger**：若未來有明確的 provenance 或簽章產品需求，另立里程碑與信任模型，不擴張 M2 的 PASS 語意。

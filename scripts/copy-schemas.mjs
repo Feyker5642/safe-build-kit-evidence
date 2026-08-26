@@ -10,6 +10,7 @@ const schemaFiles = [
   "policy.schema.json",
   "acceptance.schema.json",
   "artifact-contract.schema.json",
+  "evidence-manifest.schema.json",
 ];
 
 await mkdir(destination, { recursive: true });
