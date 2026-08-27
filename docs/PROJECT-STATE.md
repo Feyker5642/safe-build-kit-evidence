@@ -71,9 +71,9 @@ Exit codes：
 
 目的：消除 ChatGPT ↔ Codex / Claude 的人工複製貼上，但不建立通用 Agent Harness。
 
-Status：PROVEN for deterministic bootstrap + read/review path over Streamable HTTP.
+### Proven
 
-本機 Secure MCP Tunnel 已驗證：
+以下能力已由實際 end-to-end evidence 證明：
 
 ```text
 ChatGPT
@@ -83,105 +83,61 @@ ChatGPT
 → local read-only MCP
 ```
 
-Available tools：
+已驗證：
 
-- `readonly_smoke`
-- `repo_status`
-- `repo_read`
-- `codex_readonly`
-- `claude_readonly`
-
-### Transport validation
-
-HTTP MCP adapter 與 Tunnel 已完成：
-
-- local `initialize`：PASS
-- local `tools/list`：PASS
-- local `tools/call readonly_smoke`：PASS
-- local `repo_status`：PASS
-- `tunnel-client` startup：`mcp_target_kind=http-streamable`
-- MCP session initialized：protocol `2025-11-25` / server `feyker-local-readonly-mcp` `0.3.0`
-- Tunnel `/readyz`：HTTP 200
-- ChatGPT end-to-end `readonly_smoke`：`READ_ONLY_OK`
-- ChatGPT end-to-end `repo_status`：PASS
-- ChatGPT end-to-end `repo_read docs/BOOTSTRAP.md`：PASS
-- ChatGPT end-to-end `codex_readonly`：`CODEX_HTTP_OK`
-- ChatGPT end-to-end `claude_readonly`：`CLAUDE_HTTP_OK`
+- local MCP `initialize` / `tools/list`
+- Tunnel `/readyz` = HTTP 200
+- `readonly_smoke` = `READ_ONLY_OK`
+- `repo_status` = PASS
+- `repo_read docs/BOOTSTRAP.md` = PASS
+- `codex_readonly` short smoke = `CODEX_HTTP_OK`，且 wrapper 驗證 model / effort / approval / sandbox
+- `claude_readonly` short smoke = `CLAUDE_HTTP_OK`，且主 inference 驗證為 `claude-fable-5`
+- deterministic Bootstrap：`repo_status → repo_read → committed docs`
 
 舊 stdio transport 曾重複進入 `client_internal 502` failure state；目前不再作為預設 runtime path。
 
-### repo_status
+### Not Proven / Paused
 
-Deterministic Git tool；不經 LLM。
+**Multi-model long-review orchestration 尚未 PROVEN，且自建路徑目前 PAUSED。**
 
-目前已驗證能直接回傳：
+實驗性 async review prototype 曾證明：
 
-- branch
-- HEAD
-- clean / dirty
-- `git status --short`
+- `start → jobId → poll` 可以避開 Tunnel 同步 response deadline
+- dedicated 15-minute worker 可以完成一次 Codex repo-backed Review A
+- Claude 也能完成長時間 background execution
 
-### repo_read
+但整體 reviewer system 仍不成立，因為：
 
-Deterministic repo file reader；不經 LLM、shell 或 network。
+- synchronous smoke 不等於真實長 review
+- Claude 一次 blind review 引用了目前 HEAD 不存在的檔案 / contract，review evidence 無法和 deterministic repo facts 對齊，因此該 review 必須視為 INVALID
+- grounding、citation verification、consensus / disagreement、detached-job persistence 等已開始形成通用 review infrastructure
+- 外部 landscape search 顯示這類 multi-model review / council / detached-job orchestration 已有現成工具可評估
 
-目前已驗證能直接讀取 `docs/BOOTSTRAP.md`。Bootstrap 現在以：
+依 D011，**不得繼續擴充自建 async reviewer，直到完成 Reuse-First 比較並決定 ADOPT / ADAPT / BUILD。**
 
-```text
-repo_status
-→ repo_read
-→ committed project docs
-```
-
-恢復專案狀態，不再把 Codex / Claude 當作讀取專案正本的必要依賴。
-
-### codex_readonly
-
-Hard requirements：
-
-- model = `gpt-5.6-sol`
-- reasoning effort = `ultra`
-- approval = `never`
-- sandbox = `read-only`
-- no silent fallback
-
-HTTP end-to-end smoke：PASS，回傳 `CODEX_HTTP_OK`，且 wrapper 驗證 runtime header 符合上述設定。
-
-### claude_readonly
-
-Hard requirements：
-
-- requested model = `fable`
-- requested effort = `max`
-- main inference = `claude-fable-5`
-- safe mode
-- no built-in tools in initial smoke path
-- strict MCP config
-- no session persistence
-- no configured fallback
-
-HTTP end-to-end smoke：PASS，回傳 `CLAUDE_HTTP_OK`。
-
-Claude Code 的 `modelUsage` 同時觀察到 `claude-haiku-4-5-20251001` 輔助 call 與 `claude-fable-5`；主 inference 已由 wrapper 驗證為 `claude-fable-5`。
+本機 43124 async prototype 只算 spike evidence，不是正式 product / automation dependency，也不是 M3 Exit Gate。
 
 ## Current Automation Boundary
 
-已自動化：
+已可依賴：
 
-- repo 狀態讀取
+- repo 狀態 deterministic read
 - repo 內 UTF-8 文件 deterministic read
 - 不依賴模型的 Bootstrap / context recovery
-- Codex 唯讀技術分析
-- Claude 唯讀獨立 review
-- ChatGPT coordinator 可在兩者間自行來回
-- Local MCP 透過 Streamable HTTP 與 OpenAI Secure Tunnel 連接
+- Codex / Claude 的短同步 read-only tool access
+- Local MCP Streamable HTTP transport
 
-尚未自動化：
+尚不可宣稱已完成：
 
+- reliable long-running Codex reviewer orchestration
+- reliable long-running Claude reviewer orchestration
+- Codex ↔ Claude blind review / disagreement resolution
+- reviewer citation / grounding validation pipeline
+- persistent async review job system
 - Codex writer path
 - Claude writer path
 
-不要為了補 writer gap 而削弱既有 read-only 邊界。需要 writer automation 時必須另立設計與安全 Gate。
+不要為了補 automation gap 而削弱 read-only 邊界，也不要把 automation spike 變成 Safe Build 的產品主線。
 
 ## Current Risks / Known Boundaries
 
@@ -189,16 +145,18 @@ Claude Code 的 `modelUsage` 同時觀察到 `claude-haiku-4-5-20251001` 輔助 
 - M2 Evidence hash / filesystem checks 降低 replacement 風險，但不提供 kernel-level immutable snapshot，也不證明 producer 或 human identity。
 - Claude Code 的 Fable `max` effort 目前透過固定 CLI 參數要求；JSON 結果不直接回報 effort，因此無法從結果 payload 二次證明 effort 值，只能 fail on CLI rejection。
 - Developer MCP 只能在支援該 App 的 ChatGPT 對話使用；新的對話必須依 `docs/BOOTSTRAP.md`，用 `repo_status + repo_read` 恢復狀態。
-- Model read/review path 不是 Bootstrap dependency；若 Codex / Claude 暫時不可用，不應阻止 deterministic context recovery。
 - HTTP adapter 是獨立本機 process；必須先於 `tunnel-client --mcp.server-url ...` 啟動並保持可用。
 - HTTP adapter 目前只綁定 loopback；不要擴大 listen address，除非另立 auth / trust boundary。
+- Reviewer 自述「已讀 repo」不是 grounding 證據；finding 的關鍵 repo citation 必須能由 deterministic evidence 對齊。
 
 ## Next
 
-進入 M3 前，先做：
+M3 仍是產品主線；automation 不是新的 Milestone。
 
-1. 依 `docs/ROADMAP.md` 重新確認 M3 scope、deliverables、Exit Gate 與 Non-goals。
-2. 使用 `repo_status` 確認 repo 真實狀態。
-3. 使用 `repo_read` deterministic 讀取 Bootstrap 與專案正本，完成 context recovery。
-4. 由 ChatGPT coordinator 視需要調度 `codex_readonly` 與 `claude_readonly` 互相審查 M3 設計。
-5. 不重新發明產品邊界；若 M3 需要重大設計變更，先更新 `docs/DECISIONS.md`。
+下一步：
+
+1. 對 multi-model review orchestration 做 Reuse-First 比較，優先評估成熟既有工具；在有比較結論前，不再擴充 43124 async prototype。
+2. 保留已驗證的 `43123` Streamable HTTP read-only / Bootstrap path。
+3. M3 設計與施工不得被 automation spike 無限阻塞；若 reviewer orchestration 尚未選定，可用人工或現成工具完成 bounded review。
+4. 進入 M3 設計時依 `docs/ROADMAP.md` 確認 scope、deliverables、Exit Gate 與 Non-goals。
+5. 若 M3 需要重大產品設計變更，先更新 `docs/DECISIONS.md`；不要因 review tooling 需求改寫產品邊界。
