@@ -73,3 +73,13 @@
 - **Boundary**：HTTP adapter 只負責 transport，保留既有 read-only tool implementation；只綁定 `127.0.0.1`，不新增外部服務、帳號、Dashboard、Agent orchestration 或 writer 能力。
 - **Tradeoff**：本機需要同時維持 HTTP adapter 與 `tunnel-client` 兩個 process；啟動順序與健康檢查比單一 stdio child 多一步。
 - **Revisit trigger**：只有當 `tunnel-client` stdio 已有明確修復版本且在本機完成長時間與 failure-recovery 驗證，或目前 HTTP adapter 造成明確維運成本時，才重新比較 transport；不得只因 stdio 啟動較短而退回。
+
+## D011 — 非核心 Infrastructure 採 Reuse-First；複雜度膨脹會讓 BUILD 決策過期
+
+- **Decision**：對 multi-model review orchestration、background jobs、queue / persistence、retry / health / timeout lifecycle、auth、transport、generic workflow coordination 等 commodity infrastructure，預設流程為 `SEARCH → COMPARE → ADOPT / ADAPT / BUILD`。只有在可信現成方案無法滿足明確硬限制時，才自建。
+- **Reason**：本機 multi-model review spike 從「消除 Codex / Claude 人工複製貼上」逐步膨脹到 transport、async job lifecycle、dedicated worker、timeout、encoding 與 reviewer grounding；各步驟局部合理，但直到後段才重新搜尋，才發現外部已有成熟的 multi-model review / council / detached-job 工具。這證明「先查」若只是建議而不是 Gate，容易在局部最佳化中重新實作 commodity tooling。
+- **Build requirement**：若選擇 BUILD，必須留下簡短的主要候選方案與拒絕理由；不得只以 sunk cost、已經做了一半、或自己寫比較快作為理由。
+- **Complexity recheck**：若施工途中開始需要 job lifecycle、queue / persistence、第二個以上輔助 process、retry / health / timeout 管理，或因底層限制連續改 architecture / transport，原 BUILD 決策即失效，必須停止並重新做 landscape search。
+- **Boundary**：這不適用於 Safe Build 自身的產品特有 deterministic semantics，例如 Build Pack hashing、Evidence Gate、verdict priority / integrity；這些仍由 Safe Build 自己定義與驗證。
+- **Tradeoff**：會增加少量前置搜尋成本，也可能淘汰已投入的 prototype；換取的是避免把產品開發時間消耗在已有成熟解法的通用 plumbing 上。
+- **Revisit trigger**：只有當外部方案持續無法滿足已驗證需求，且至少兩個真實 Safe Build 使用案例反覆需要同一通用能力時，才評估把它升格為自有 infrastructure。
