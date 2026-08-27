@@ -59,9 +59,23 @@ Safe Build Compiler 是短生命 Skill：完成需求編譯、取得人類確認
 
 Reviewer 也應是任務型角色，而不是無限延伸的常駐自治 Agent。需要重新分析時重新啟動受限角色，並以 repo 正本恢復上下文。
 
-## 6. 不為單一問題蓋平台
+## 6. 不為單一問題蓋平台；通用能力先 Reuse
 
 遇到新需求時，先補最薄的一層能力；不要因為一次整合需求就建立新的 Agent Tower、Workflow Editor、Dashboard、記憶系統或通用 Orchestrator。
+
+對 orchestration、background jobs、queue / persistence、retry、auth、transport、multi-model review 等**非產品核心的通用能力**，施工前必須先做 Reuse-First 檢查：
+
+```text
+SEARCH
+→ COMPARE
+→ ADOPT / ADAPT / BUILD
+```
+
+只有在可信的現成方案確實無法滿足硬限制時，才選擇自建；自建時要能說明拒絕主要候選方案的具體理由，而不是只因為「自己寫比較快」。
+
+Build 決策不是永久有效。若施工過程的複雜度明顯膨脹，例如開始新增 job lifecycle、queue / persistence、第二個輔助 process、retry / health / timeout 管理，或因底層限制連續改架構，原本的 Build 決策即視為過期，必須停止並重新搜尋現有方案。
+
+產品特有的 deterministic semantics（例如 Build Pack hash、Evidence Gate、verdict integrity）不因此外包；Reuse-First 針對的是 commodity plumbing，不是產品核心。
 
 只有當多個已驗證使用案例反覆需要同一能力，且現有成熟工具無法合理承接時，才評估抽象化。
 
