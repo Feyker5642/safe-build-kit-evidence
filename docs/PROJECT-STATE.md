@@ -71,22 +71,44 @@ Exit codes：
 
 目的：消除 ChatGPT ↔ Codex / Claude 的人工複製貼上，但不建立通用 Agent Harness。
 
-Status：PROVEN for deterministic bootstrap + read/review path.
+Status：PROVEN for deterministic bootstrap + read/review path over Streamable HTTP.
 
 本機 Secure MCP Tunnel 已驗證：
 
 ```text
 ChatGPT
 → OpenAI Secure Tunnel
+→ tunnel-client http-streamable
+→ http://127.0.0.1:43123/mcp
 → local read-only MCP
 ```
 
 Available tools：
 
+- `readonly_smoke`
 - `repo_status`
 - `repo_read`
 - `codex_readonly`
 - `claude_readonly`
+
+### Transport validation
+
+HTTP MCP adapter 與 Tunnel 已完成：
+
+- local `initialize`：PASS
+- local `tools/list`：PASS
+- local `tools/call readonly_smoke`：PASS
+- local `repo_status`：PASS
+- `tunnel-client` startup：`mcp_target_kind=http-streamable`
+- MCP session initialized：protocol `2025-11-25` / server `feyker-local-readonly-mcp` `0.3.0`
+- Tunnel `/readyz`：HTTP 200
+- ChatGPT end-to-end `readonly_smoke`：`READ_ONLY_OK`
+- ChatGPT end-to-end `repo_status`：PASS
+- ChatGPT end-to-end `repo_read docs/BOOTSTRAP.md`：PASS
+- ChatGPT end-to-end `codex_readonly`：`CODEX_HTTP_OK`
+- ChatGPT end-to-end `claude_readonly`：`CLAUDE_HTTP_OK`
+
+舊 stdio transport 曾重複進入 `client_internal 502` failure state；目前不再作為預設 runtime path。
 
 ### repo_status
 
@@ -123,7 +145,7 @@ Hard requirements：
 - sandbox = `read-only`
 - no silent fallback
 
-Smoke test：PASS，回傳 `CODEX_OK`，且 wrapper 驗證 runtime header 符合上述設定。
+HTTP end-to-end smoke：PASS，回傳 `CODEX_HTTP_OK`，且 wrapper 驗證 runtime header 符合上述設定。
 
 ### claude_readonly
 
@@ -138,9 +160,9 @@ Hard requirements：
 - no session persistence
 - no configured fallback
 
-Smoke test：PASS，回傳 `CLAUDE_OK`。
+HTTP end-to-end smoke：PASS，回傳 `CLAUDE_HTTP_OK`。
 
-Claude Code 的 `modelUsage` 可能同時出現內部 `claude-haiku-4-5-*` 輔助 call；目前允許此內部 call，但主 inference 必須被 wrapper 驗證為 `claude-fable-5`。
+Claude Code 的 `modelUsage` 同時觀察到 `claude-haiku-4-5-20251001` 輔助 call 與 `claude-fable-5`；主 inference 已由 wrapper 驗證為 `claude-fable-5`。
 
 ## Current Automation Boundary
 
@@ -152,6 +174,7 @@ Claude Code 的 `modelUsage` 可能同時出現內部 `claude-haiku-4-5-*` 輔�
 - Codex 唯讀技術分析
 - Claude 唯讀獨立 review
 - ChatGPT coordinator 可在兩者間自行來回
+- Local MCP 透過 Streamable HTTP 與 OpenAI Secure Tunnel 連接
 
 尚未自動化：
 
@@ -167,6 +190,8 @@ Claude Code 的 `modelUsage` 可能同時出現內部 `claude-haiku-4-5-*` 輔�
 - Claude Code 的 Fable `max` effort 目前透過固定 CLI 參數要求；JSON 結果不直接回報 effort，因此無法從結果 payload 二次證明 effort 值，只能 fail on CLI rejection。
 - Developer MCP 只能在支援該 App 的 ChatGPT 對話使用；新的對話必須依 `docs/BOOTSTRAP.md`，用 `repo_status + repo_read` 恢復狀態。
 - Model read/review path 不是 Bootstrap dependency；若 Codex / Claude 暫時不可用，不應阻止 deterministic context recovery。
+- HTTP adapter 是獨立本機 process；必須先於 `tunnel-client --mcp.server-url ...` 啟動並保持可用。
+- HTTP adapter 目前只綁定 loopback；不要擴大 listen address，除非另立 auth / trust boundary。
 
 ## Next
 
