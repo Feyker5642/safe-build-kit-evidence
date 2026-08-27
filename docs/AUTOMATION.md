@@ -109,7 +109,40 @@ repo_status
 
 詳細流程見 `docs/BOOTSTRAP.md`。
 
-## 8. Writer Boundary
+## 8. Local MCP Transport
+
+Local MCP 的預設 transport 是 **Streamable HTTP**，不是 stdio。
+
+已驗證路徑：
+
+```text
+ChatGPT
+→ OpenAI Secure Tunnel
+→ tunnel-client http-streamable
+→ http://127.0.0.1:43123/mcp
+→ local read-only MCP
+```
+
+目前 HTTP adapter：
+
+- 只綁定 `127.0.0.1`
+- 對外 endpoint 為 `/mcp`
+- 使用 `--mcp.server-url` 由 `tunnel-client` 連線
+- 保留既有 `repo_status`、`repo_read`、`codex_readonly`、`claude_readonly` 工具邏輯與 read-only 邊界
+- HTTP adapter 只負責 transport；不把 Safe Build 擴張成 Harness
+
+已完成 end-to-end 驗證：
+
+- `/readyz` = HTTP 200
+- `readonly_smoke` = `READ_ONLY_OK`
+- `repo_status` = PASS
+- `repo_read docs/BOOTSTRAP.md` = PASS
+- `codex_readonly` = `CODEX_HTTP_OK`，且 hard requirements 驗證通過
+- `claude_readonly` = `CLAUDE_HTTP_OK`，且主 inference 驗證為 `claude-fable-5`
+
+舊 stdio transport 曾重複進入 `client_internal 502` 狀態，且與 OpenAI `tunnel-client` 公開 issue #46 的 failure mode 高度一致。除非要做針對性診斷或未來有已驗證修復版本，stdio 不再作為預設 runtime path。
+
+## 9. Writer Boundary
 
 目前 MCP automation 只證明 deterministic read 與 model read/review path。
 
@@ -119,17 +152,17 @@ repo_status
 
 不要透過 `--ignore-rules`、danger-full-access 或廣泛 subprocess 白名單來偷渡 writer 能力。
 
-## 9. Single Writer Principle
+## 10. Single Writer Principle
 
 未來若正式開啟自動 writer，原則上 Codex 是單一程式寫入者；Claude 保持 reviewer。不要讓多模型同時改同一工作樹。
 
-## 10. Evidence Handling
+## 11. Evidence Handling
 
 Agent 的回答只算 proposal / review evidence，不算產品 PASS。
 
 正式 milestone 關閉必須回到 repo、tests、build、Git status、CLI exit code 與 committed artifacts。
 
-## 11. Fail Closed
+## 12. Fail Closed
 
 遇到以下情況立即停止，不自行降級：
 
@@ -141,7 +174,7 @@ Agent 的回答只算 proposal / review evidence，不算產品 PASS。
 - deterministic check 失敗
 - reviewer 實際主模型不是指定模型
 
-## 12. Context Handoff
+## 13. Context Handoff
 
 新的 ChatGPT 對話不得假設知道歷史。依 `docs/BOOTSTRAP.md`，先使用 `repo_status + repo_read` 恢復狀態後再工作。
 
