@@ -65,3 +65,11 @@
 - **Tradeoff**：上述措施降低輸入在驗證期間被替換的風險，但不能完全消除 filesystem TOCTOU race；`PASS` 也不是測試確實執行、隔離真實存在或人類身分可信的證明。
 - **V0.1 boundary**：不提供 kernel-level immutable snapshot、`openat2 RESOLVE_BENEATH`、filesystem transaction，或 cryptographically authenticated evidence producer。
 - **Revisit trigger**：若未來有明確的 provenance 或簽章產品需求，另立里程碑與信任模型，不擴張 M2 的 PASS 語意。
+
+## D010 — Local MCP 預設使用 Streamable HTTP，不使用 stdio
+
+- **Decision**：ChatGPT ↔ Local MCP 的預設 runtime transport 使用 `tunnel-client --mcp.server-url` 指向 loopback Streamable HTTP MCP；stdio 不再作為預設路徑。
+- **Reason**：stdio transport 已重複出現 `client_internal 502`、`upstream_response_received=false`、`initialize` / `tools/call` 連續失敗且 process 仍存活的狀態；failure mode 與 OpenAI `tunnel-client` 公開 issue #46 高度一致。Streamable HTTP 路徑已完成 `/readyz`、deterministic tools、Codex 與 Claude 的 ChatGPT end-to-end 驗證。
+- **Boundary**：HTTP adapter 只負責 transport，保留既有 read-only tool implementation；只綁定 `127.0.0.1`，不新增外部服務、帳號、Dashboard、Agent orchestration 或 writer 能力。
+- **Tradeoff**：本機需要同時維持 HTTP adapter 與 `tunnel-client` 兩個 process；啟動順序與健康檢查比單一 stdio child 多一步。
+- **Revisit trigger**：只有當 `tunnel-client` stdio 已有明確修復版本且在本機完成長時間與 failure-recovery 驗證，或目前 HTTP adapter 造成明確維運成本時，才重新比較 transport；不得只因 stdio 啟動較短而退回。
