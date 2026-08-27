@@ -71,7 +71,7 @@ Exit codes：
 
 目的：消除 ChatGPT ↔ Codex / Claude 的人工複製貼上，但不建立通用 Agent Harness。
 
-Status：PROVEN for read/review path.
+Status：PROVEN for deterministic bootstrap + read/review path.
 
 本機 Secure MCP Tunnel 已驗證：
 
@@ -84,6 +84,7 @@ ChatGPT
 Available tools：
 
 - `repo_status`
+- `repo_read`
 - `codex_readonly`
 - `claude_readonly`
 
@@ -97,6 +98,20 @@ Deterministic Git tool；不經 LLM。
 - HEAD
 - clean / dirty
 - `git status --short`
+
+### repo_read
+
+Deterministic repo file reader；不經 LLM、shell 或 network。
+
+目前已驗證能直接讀取 `docs/BOOTSTRAP.md`。Bootstrap 現在以：
+
+```text
+repo_status
+→ repo_read
+→ committed project docs
+```
+
+恢復專案狀態，不再把 Codex / Claude 當作讀取專案正本的必要依賴。
 
 ### codex_readonly
 
@@ -132,6 +147,8 @@ Claude Code 的 `modelUsage` 可能同時出現內部 `claude-haiku-4-5-*` 輔�
 已自動化：
 
 - repo 狀態讀取
+- repo 內 UTF-8 文件 deterministic read
+- 不依賴模型的 Bootstrap / context recovery
 - Codex 唯讀技術分析
 - Claude 唯讀獨立 review
 - ChatGPT coordinator 可在兩者間自行來回
@@ -148,7 +165,8 @@ Claude Code 的 `modelUsage` 可能同時出現內部 `claude-haiku-4-5-*` 輔�
 - `safe-build validate` 尚未執行完整 M2 path grammar；`verify` 會執法，這是已知 V0.1 enforcement split。
 - M2 Evidence hash / filesystem checks 降低 replacement 風險，但不提供 kernel-level immutable snapshot，也不證明 producer 或 human identity。
 - Claude Code 的 Fable `max` effort 目前透過固定 CLI 參數要求；JSON 結果不直接回報 effort，因此無法從結果 payload 二次證明 effort 值，只能 fail on CLI rejection。
-- Developer MCP 只能在支援該 App 的 ChatGPT 對話使用；新的對話必須依 `docs/BOOTSTRAP.md` 恢復狀態。
+- Developer MCP 只能在支援該 App 的 ChatGPT 對話使用；新的對話必須依 `docs/BOOTSTRAP.md`，用 `repo_status + repo_read` 恢復狀態。
+- Model read/review path 不是 Bootstrap dependency；若 Codex / Claude 暫時不可用，不應阻止 deterministic context recovery。
 
 ## Next
 
@@ -156,5 +174,6 @@ Claude Code 的 `modelUsage` 可能同時出現內部 `claude-haiku-4-5-*` 輔�
 
 1. 依 `docs/ROADMAP.md` 重新確認 M3 scope、deliverables、Exit Gate 與 Non-goals。
 2. 使用 `repo_status` 確認 repo 真實狀態。
-3. 由 ChatGPT coordinator 視需要調度 `codex_readonly` 與 `claude_readonly` 互相審查 M3 設計。
-4. 不重新發明產品邊界；若 M3 需要重大設計變更，先更新 `docs/DECISIONS.md`。
+3. 使用 `repo_read` deterministic 讀取 Bootstrap 與專案正本，完成 context recovery。
+4. 由 ChatGPT coordinator 視需要調度 `codex_readonly` 與 `claude_readonly` 互相審查 M3 設計。
+5. 不重新發明產品邊界；若 M3 需要重大設計變更，先更新 `docs/DECISIONS.md`。
