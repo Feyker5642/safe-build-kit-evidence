@@ -12,7 +12,7 @@ Request
 → Build Pack
 → Coding Agent
 → Deterministic Verification
-→ PASS / FAIL / BLOCKED
+→ PASS / FAIL / BLOCKED / OPERATIONAL_ERROR
 ```
 
 Safe Build Kit 不執行 Agent，不提供模型，不提供 Sandbox，不管理 OAuth，也不自行修改正式系統。
@@ -34,7 +34,7 @@ Safe Build Kit 不執行 Agent，不提供模型，不提供 Sandbox，不管理
 - 支援 `personal` 與 `controlled` 兩種 Profile。
 - 以小型 JSON Schema 定義四份契約格式。
 - M1 提供確定性的 validate；M2 提供 Commit 對 Commit 的唯讀 verify；後續里程碑再提供靜態報告能力。
-- 以清楚的 PASS、FAIL、BLOCKED 語意呈現結果。
+- 以清楚的 PASS、FAIL、BLOCKED、OPERATIONAL_ERROR 語意呈現結果。
 
 M0 已凍結文件、Schema、模板與 Synthetic Example；M1 已實作 `safe-build validate`；M2 已實作 `safe-build verify`；尚未實作 report。
 
