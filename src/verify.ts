@@ -38,9 +38,35 @@ export interface VerifyResult {
   issues: ValidationIssue[];
 }
 
+export interface EvidenceArtifactObservation {
+  id: string;
+  path: string;
+  declaredHash: string;
+  observedHash: string | null;
+  status: "passed" | "failed" | "unknown" | null;
+}
+
+export interface VerificationTrace {
+  buildPack: {
+    hash: string | null;
+  };
+  repository: {
+    requestedBaseRef: string;
+    requestedHeadRef: string;
+    baseCommit: string | null;
+    headCommit: string | null;
+    changedPaths: string[] | null;
+  };
+  evidence: {
+    manifestHash: string | null;
+    artifacts: EvidenceArtifactObservation[] | null;
+  };
+}
+
 export interface VerifyExecution {
   validationResult: ValidationResult;
   verifyResult: VerifyResult;
+  trace: VerificationTrace;
 }
 
 type IssueCategory = Exclude<VerifyStatus, "PASS">;
@@ -553,10 +579,25 @@ function artifactById(contract: ArtifactContractDocument): Map<
 export async function executeVerification(
   options: VerifyOptions,
 ): Promise<VerifyExecution> {
+  const trace: VerificationTrace = {
+    buildPack: { hash: null },
+    repository: {
+      requestedBaseRef: options.baseRef,
+      requestedHeadRef: options.headRef,
+      baseCommit: null,
+      headCommit: null,
+      changedPaths: null,
+    },
+    evidence: {
+      manifestHash: null,
+      artifacts: null,
+    },
+  };
   const inspection = await inspectBuildPack(options.buildPackDirectory);
   const complete = (verifyResult: VerifyResult): VerifyExecution => ({
     validationResult: inspection.result,
     verifyResult,
+    trace,
   });
   const completeIssues = (issues: CategorizedIssue[]): VerifyExecution =>
     complete(resultFromIssues(issues));
@@ -571,6 +612,8 @@ export async function executeVerification(
   }
 
   const buildPack = inspection.buildPack;
+  const initialBuildPackHash = computeBuildPackHash(buildPack);
+  trace.buildPack.hash = initialBuildPackHash;
   const issues: CategorizedIssue[] = [];
   const policy = buildPack.documents["policy.yaml"];
   const artifactContract = buildPack.documents["artifact-contract.yaml"];
@@ -594,8 +637,11 @@ export async function executeVerification(
   try {
     await confirmGitRepository(repository);
     baseCommit = await resolveCommit(repository, options.baseRef);
+    trace.repository.baseCommit = baseCommit;
     headCommit = await resolveCommit(repository, options.headRef);
+    trace.repository.headCommit = headCommit;
     changedPaths = await changedGitPaths(repository, baseCommit, headCommit);
+    trace.repository.changedPaths = changedPaths;
   } catch (error: unknown) {
     const reason =
       error instanceof StableOperationalError
@@ -634,6 +680,7 @@ export async function executeVerification(
     if (manifestFile.content === null) {
       throw new StableOperationalError("MANIFEST_READ_FAILED");
     }
+    trace.evidence.manifestHash = manifestFile.sha256;
     const parsed = parseSafeYaml(
       MANIFEST_FILE,
       decodeUtf8(manifestFile.content, "MANIFEST_UTF8_INVALID"),
@@ -657,6 +704,13 @@ export async function executeVerification(
       return completeIssues(issues);
     }
     manifest = parsed.value as EvidenceManifest;
+    trace.evidence.artifacts = manifest.artifacts.map((artifact) => ({
+      id: artifact.id,
+      path: artifact.path,
+      declaredHash: artifact.sha256,
+      observedHash: null,
+      status: artifact.status ?? null,
+    }));
   } catch (error: unknown) {
     const reason =
       error instanceof StableOperationalError
@@ -707,7 +761,6 @@ export async function executeVerification(
       issue("FAIL", MANIFEST_FILE, "/headCommit", "HEAD_COMMIT_MISMATCH"),
     );
   }
-  const initialBuildPackHash = computeBuildPackHash(buildPack);
   if (manifest.buildPackHash !== initialBuildPackHash) {
     issues.push(
       issue(
@@ -801,6 +854,7 @@ export async function executeVerification(
         sizeCode,
       );
       totalArtifactSize += file.size;
+      trace.evidence.artifacts![index]!.observedHash = file.sha256;
       if (file.sha256 !== artifact.sha256) {
         issues.push(
           issue(

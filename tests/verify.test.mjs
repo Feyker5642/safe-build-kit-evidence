@@ -198,6 +198,32 @@ test("executeVerification exposes validation and verification results", async ()
     exitCode: 0,
     issues: [],
   });
+
+  const manifest = parse(await readFile(manifestPath(fixture), "utf8"));
+  assert.deepEqual(execution.trace, {
+    buildPack: { hash: await hashBuildPack(fixture.buildPackDirectory) },
+    repository: {
+      requestedBaseRef: fixture.baseCommit,
+      requestedHeadRef: fixture.headCommit,
+      baseCommit: fixture.baseCommit,
+      headCommit: fixture.headCommit,
+      changedPaths: ["src/quote-intake/result.txt"],
+    },
+    evidence: {
+      manifestHash: await sha256(manifestPath(fixture)),
+      artifacts: await Promise.all(
+        manifest.artifacts.map(async (artifact) => ({
+          id: artifact.id,
+          path: artifact.path,
+          declaredHash: artifact.sha256,
+          observedHash: await sha256(
+            join(fixture.evidenceDirectory, ...artifact.path.split("/")),
+          ),
+          status: artifact.status ?? null,
+        })),
+      ),
+    },
+  });
 });
 
 test("executeVerification maps early validation failures", async () => {
@@ -237,6 +263,20 @@ test("executeVerification maps early validation failures", async () => {
         "BUILD_PACK_VALIDATION_FAIL must be equal to one of the allowed values",
     },
   ]);
+  assert.deepEqual(execution.trace, {
+    buildPack: { hash: null },
+    repository: {
+      requestedBaseRef: fixture.baseCommit,
+      requestedHeadRef: fixture.headCommit,
+      baseCommit: null,
+      headCommit: null,
+      changedPaths: null,
+    },
+    evidence: {
+      manifestHash: null,
+      artifacts: null,
+    },
+  });
 });
 
 test("verifyDelivery remains a compatibility projection", async () => {
