@@ -83,3 +83,11 @@
 - **Boundary**：這不適用於 Safe Build 自身的產品特有 deterministic semantics，例如 Build Pack hashing、Evidence Gate、verdict priority / integrity；這些仍由 Safe Build 自己定義與驗證。
 - **Tradeoff**：會增加少量前置搜尋成本，也可能淘汰已投入的 prototype；換取的是避免把產品開發時間消耗在已有成熟解法的通用 plumbing 上。
 - **Revisit trigger**：只有當外部方案持續無法滿足已驗證需求，且至少兩個真實 Safe Build 使用案例反覆需要同一通用能力時，才評估把它升格為自有 infrastructure。
+
+## D012 — M3 Report 只投影單一 VerifyExecution
+
+- **Decision**：M3 V0.1 report 由恰好一個 `VerifyExecution` 建立；`executeVerification` 恰好執行一次 `inspectBuildPack` 與一次 verification pass，並保留同一個 `ValidationResult` 與 `VerifyResult`。`verify` CLI 只投影 `verifyResult`，report renderer 消費已建立的 execution，不重新執行 validate 或 verify。M3 V0.1 沒有獨立的 validate-only report；validation result 包含於 `VerifyExecution`。
+- **Reason**：以單一 execution 固定驗證輸入、結果與報告的來源，避免 CLI 或 renderer 重跑造成結果漂移，並讓 Build Pack validation 與交付 verdict 的責任邊界清楚可追溯。
+- **Tradeoff**：report 必須依賴完整的 `VerifyExecution` 生命週期，不能獨立重算或補做驗證；`ValidationResult` 負責 Build Pack validation，`VerifyResult` 仍是唯一的 delivery verdict 以及 priority／exit owner。report 不建立第三個 top-level verdict，不重新計算 status、priority 或 `exitCode`，並必須複製 canonical ordered unclassified issues，不得從 reason string 推斷 category。Machine-readable 與 static output 都是同一 execution 的 projection，且必須追溯至其 Build Pack、resolved base/head commit OIDs 與 Evidence input。
+- **Exit and failure boundary**：當兩個 report artifacts 都成功產生時，command exit code 必須完全鏡射該 execution 的 `verifyResult.exitCode`（`0/1/2/3`），包括成功 render 的 `OPERATIONAL_ERROR` verdict。Report-generation failure 是 command-layer failure，不得建立或改寫新的 `VerifyResult`：保留原始 result、不發布任何 partial report artifacts、以獨立 diagnostic `REPORT_GENERATION_FAILED` 輸出，不將其當作 `VerifyStatus` token，並 exit `2`。
+- **Revisit trigger**：只有當未來明確需要多次驗證、獨立 validate-only 報告或不同 execution 的聚合，且能另行定義不破壞 canonical result、traceability 與 exit semantics 的契約時，才重新檢查本決策；不得為了 renderer 便利而重跑 validate 或 verify。
