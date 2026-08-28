@@ -95,6 +95,40 @@ repo_status
 
 不是每個小問題都需要雙模型。只有當分歧、風險、範圍或不可逆性值得額外審查時才啟動第二模型。
 
+## 6A. Reuse-First / Complexity Recheck Gate
+
+若準備新增的能力屬於非產品核心的通用基礎設施，例如：
+
+- multi-model review orchestration
+- background / detached jobs
+- queue / persistence
+- retry / health / timeout lifecycle
+- auth / transport / gateway
+- generic workflow coordination
+
+在寫第一段實作前，先做最小 landscape search，至少回答：
+
+```text
+Core or Commodity?
+→ credible existing options?
+→ ADOPT / ADAPT / BUILD?
+→ 若 BUILD，為何主要候選方案不能用？
+```
+
+搜尋要針對「需求本身」而不是只搜尋目前想到的實作方法；例如先搜尋 `multi-model review orchestration`，而不是先搜尋「如何寫 async MCP job」。
+
+若施工中出現複雜度膨脹，原先的 BUILD 決策立即失效，必須重新搜尋。典型觸發包括：
+
+- 開始需要 job lifecycle / queue / persistence
+- 新增第二個以上輔助 process 或 runtime
+- 開始自行管理 retry / health / timeout recovery
+- 因底層限制連續兩次改 transport / architecture
+- 原本的薄 adapter 開始長成可獨立成立的通用工具
+
+重新搜尋後才能繼續 ADAPT 或 BUILD。不要用「已經做了一半」當作繼續自建的理由。
+
+這個 Gate 不要求為每個小決策寫長文件；只有當選擇會形成長期架構邊界時，才寫入 `docs/DECISIONS.md`。
+
 ## 7. Bootstrap Independence
 
 新的 coordinator 恢復專案狀態時，必須只依賴 deterministic read path：
@@ -142,9 +176,17 @@ ChatGPT
 
 舊 stdio transport 曾重複進入 `client_internal 502` 狀態，且與 OpenAI `tunnel-client` 公開 issue #46 的 failure mode 高度一致。除非要做針對性診斷或未來有已驗證修復版本，stdio 不再作為預設 runtime path。
 
+## 8A. Review Orchestration Boundary
+
+短 smoke 與同步 tool access 通過，不等於 multi-model reviewer orchestration 已被證明。
+
+長時間 review、background job、結果保存、grounding、consensus / disagreement、citation verification 等屬於通用 review infrastructure。若需要這些能力，優先評估成熟現成工具；目前不得因為已有 Local MCP prototype 就預設繼續自行擴充。
+
+任何 reviewer finding 仍只是 evidence。若 finding 引用 repo facts，coordinator 應以 deterministic repo evidence 驗證關鍵 citation；找不到被引用的檔案、HEAD 或狀態時，該 review 必須標記 INVALID，而不是進入共識判斷。
+
 ## 9. Writer Boundary
 
-目前 MCP automation 只證明 deterministic read 與 model read/review path。
+目前 MCP automation 只證明 deterministic read 與 model read/review tool access；不代表 writer automation 已存在。
 
 - `codex_readonly` 不得被繞過成 writer。
 - `claude_readonly` 不得取得不必要寫入能力。
@@ -173,6 +215,7 @@ Agent 的回答只算 proposal / review evidence，不算產品 PASS。
 - 必要檔案缺失
 - deterministic check 失敗
 - reviewer 實際主模型不是指定模型
+- reviewer 的 repo / HEAD / citation 無法和 deterministic evidence 對齊
 
 ## 13. Context Handoff
 
