@@ -25,7 +25,7 @@ Safe Build Kit 把需求先整理成可審查的 Build Pack，再以確定性程
 
 ### CLI
 
-後續里程碑中的本機確定性工具。依序提供 `safe-build validate`、`safe-build verify` 與 `safe-build report`；M0 不包含實作。
+本機確定性工具。M1、M2、M3 已依序提供 `safe-build validate`、`safe-build verify` 與 `safe-build report`；M0 原始範圍不包含實作。
 
 ### Static Report
 

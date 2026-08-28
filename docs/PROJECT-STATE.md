@@ -4,9 +4,9 @@
 
 ## Current Milestone
 
-- **Current milestone**：M3 — `safe-build report`
-- **Previous milestone**：M2 — `safe-build verify`
-- **M2 status**：CLOSED
+- **Current milestone**：M4 — GitHub Action
+- **Previous milestone**：M3 — `safe-build report`
+- **M3 status**：CLOSED
 
 ## Repository
 
@@ -15,7 +15,7 @@
 - Local branch：`main`
 - Remote branch：`origin/main`
 - M2 closing commit：`0356bad2c441be923ef62cc9287ce20caf175e5f`
-- Commit message：`fix: harden verify diagnostics and documentation`
+- M3 contract / execution / report core / report command commits：`e767264`、`34fade2`、`c33840d`、`8615540`
 
 ## M2 Closing Evidence
 
@@ -29,6 +29,20 @@ M2 在本機完成以下關閉驗證：
 - worktree：clean
 - `feat/m2-verify`：已 fast-forward 進 `main` 後刪除
 - `origin/main`：已同步至 `0356bad2c441be923ef62cc9287ce20caf175e5f`
+
+## M3 Closing Evidence
+
+M3 在 Windows 本機完成以下關閉驗證：
+
+- focused report tests：11 pass、0 fail
+- deliberate reverse check：暫時移除 `report.html` 寫入後，11 tests 中 5 fail、process exit 1；還原後 11 pass
+- full suite：103 tests、101 pass、0 fail、2 skipped（既有 Windows 平台限制 fixtures）
+- `npm run build`：PASS
+- fresh pinned Pi read-only review：`No issues found.`
+- successful report：`report.json` 與 `report.html` 位元可重現；HTML 完全離線並以 SHA-256 綁定 exact JSON bytes
+- result coverage：PASS / FAIL / BLOCKED / verifier OPERATIONAL_ERROR 均成功產生完整 bundle，command exit 精確鏡射原始 `VerifyResult`
+- report-generation failure：`REPORT_GENERATION_FAILED`、exit 2、既有 output 不覆寫、沒有 partial final directory
+- input integrity：report 前後 repository、Build Pack 與 Evidence content hashes 不變
 
 ## Implemented Product Capabilities
 
@@ -59,6 +73,19 @@ M2 在本機完成以下關閉驗證：
 - controlled isolation / human acceptance gates
 - deterministic PASS / FAIL / BLOCKED / OPERATIONAL_ERROR
 - read-only verification；不執行測試、Build、Agent、命令或 Artifact
+
+### M3 — report
+
+`safe-build report <build-pack> --repo <repo> --base <git-ref> --head <git-ref> --evidence <dir> --out <new-directory>` 已實作：
+
+- 恰好一個 `VerifyExecution`；report 不重跑 validate 或 verify
+- `VerifyResult` 仍是唯一 delivery verdict、priority 與 exit-code owner
+- deterministic `report.json` 與 fully offline `report.html`
+- HTML escaping 與 exact JSON SHA-256 binding
+- 同父目錄 staging 完整寫入後，以單次 directory rename 發布
+- final output 必須不存在；既有 file、directory、symlink 或 junction 不覆寫
+- 成功發布時 exit 鏡射 PASS 0 / FAIL 1 / OPERATIONAL_ERROR 2 / BLOCKED 3
+- 產報失敗時使用獨立 `REPORT_GENERATION_FAILED` diagnostic 與 exit 2，不建立第三個 verdict
 
 Exit codes：
 
@@ -148,15 +175,17 @@ ChatGPT
 - HTTP adapter 是獨立本機 process；必須先於 `tunnel-client --mcp.server-url ...` 啟動並保持可用。
 - HTTP adapter 目前只綁定 loopback；不要擴大 listen address，除非另立 auth / trust boundary。
 - Reviewer 自述「已讀 repo」不是 grounding 證據；finding 的關鍵 repo citation 必須能由 deterministic evidence 對齊。
+- M3 原子發布保證是「final 目錄不存在或完整」；它不是斷電安全的 filesystem transaction，也不承諾 network filesystem 或跨 volume 行為。
+- M3 若在 staging 寫入或 rename 中途失敗，未發布的唯一 staging 目錄可能保留作為 failure evidence；目前不自動刪除、不重試，也不阻止之後以新的唯一 staging 再次執行。
 
 ## Next
 
-M3 仍是產品主線；automation 不是新的 Milestone。
+M4 是產品主線；automation 不是新的 Milestone。
 
 下一步：
 
-1. 對 multi-model review orchestration 做 Reuse-First 比較，優先評估成熟既有工具；在有比較結論前，不再擴充 43124 async prototype。
-2. 保留已驗證的 `43123` Streamable HTTP read-only / Bootstrap path。
-3. M3 設計與施工不得被 automation spike 無限阻塞；若 reviewer orchestration 尚未選定，可用人工或現成工具完成 bounded review。
-4. 進入 M3 設計時依 `docs/ROADMAP.md` 確認 scope、deliverables、Exit Gate 與 Non-goals。
-5. 若 M3 需要重大產品設計變更，先更新 `docs/DECISIONS.md`；不要因 review tooling 需求改寫產品邊界。
+1. 依 `docs/ROADMAP.md` 定義 M4 的最小 GitHub Action slice，直接重用目前 validate／verify 語意，不建立第二套判定。
+2. M4 開工前先確認權限最小化、相同 fixture 的本機／Action 結果一致性，以及失敗能阻止錯誤綠燈的驗收方法。
+3. 對 multi-model review orchestration 保持 Reuse-First；在有比較結論前，不再擴充 43124 async prototype。
+4. 保留已驗證的 `43123` Streamable HTTP read-only / Bootstrap path，但不得讓 automation 工作阻塞 M4。
+5. 若 M4 需要重大產品設計變更，先更新 `docs/DECISIONS.md`；不要因 review tooling 需求改寫產品邊界。
