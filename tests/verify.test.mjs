@@ -28,6 +28,7 @@ const exampleBuildPack = resolve(
   ".safe-build",
 );
 const cliPath = resolve(projectRoot, "dist", "cli.js");
+const { executeVerification, verifyDelivery } = await import("../dist/verify.js");
 const hostileControlKey =
   "unsafe~/\u0000\n\r\t\u001b\u001f\u007f\u009f\u2028\u2029名稱";
 const escapedHostileControlPath =
@@ -177,6 +178,82 @@ async function runVerify(fixture, overrides = {}) {
   ]);
 }
 
+test("executeVerification exposes validation and verification results", async () => {
+  const fixture = await createPersonalFixture();
+  const execution = await executeVerification({
+    buildPackDirectory: fixture.buildPackDirectory,
+    repository: fixture.repository,
+    baseRef: fixture.baseCommit,
+    headRef: fixture.headCommit,
+    evidenceDirectory: fixture.evidenceDirectory,
+  });
+
+  assert.deepEqual(execution.validationResult, {
+    status: "PASS",
+    exitCode: 0,
+    issues: [],
+  });
+  assert.deepEqual(execution.verifyResult, {
+    status: "PASS",
+    exitCode: 0,
+    issues: [],
+  });
+});
+
+test("executeVerification maps early validation failures", async () => {
+  const fixture = await createPersonalFixture();
+  await updateYaml(join(fixture.buildPackDirectory, "quest.yaml"), (quest) => {
+    quest.profile = "enterprise";
+  });
+
+  const options = {
+    buildPackDirectory: fixture.buildPackDirectory,
+    repository: fixture.repository,
+    baseRef: fixture.baseCommit,
+    headRef: fixture.headCommit,
+    evidenceDirectory: fixture.evidenceDirectory,
+  };
+  const execution = await executeVerification(options);
+
+  assert.deepEqual(execution.validationResult, {
+    status: "VALIDATION_FAIL",
+    exitCode: 1,
+    issues: [
+      {
+        file: "quest.yaml",
+        path: "/profile",
+        reason: "must be equal to one of the allowed values",
+      },
+    ],
+  });
+
+  assert.equal(execution.verifyResult.status, "FAIL");
+  assert.equal(execution.verifyResult.exitCode, 1);
+  assert.deepEqual(execution.verifyResult.issues, [
+    {
+      file: "quest.yaml",
+      path: "/profile",
+      reason:
+        "BUILD_PACK_VALIDATION_FAIL must be equal to one of the allowed values",
+    },
+  ]);
+});
+
+test("verifyDelivery remains a compatibility projection", async () => {
+  const fixture = await createPersonalFixture();
+  const options = {
+    buildPackDirectory: fixture.buildPackDirectory,
+    repository: fixture.repository,
+    baseRef: fixture.baseCommit,
+    headRef: fixture.headCommit,
+    evidenceDirectory: fixture.evidenceDirectory,
+  };
+
+  const execution = await executeVerification(options);
+  const result = await verifyDelivery(options);
+
+  assert.deepEqual(result, execution.verifyResult);
+});
 function manifestPath(fixture) {
   return join(fixture.evidenceDirectory, "evidence-manifest.yaml");
 }

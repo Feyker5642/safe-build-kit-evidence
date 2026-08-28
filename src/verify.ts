@@ -15,6 +15,7 @@ import {
   type BuildPackFile,
   type LoadedBuildPack,
   type ValidationIssue,
+  type ValidationResult,
 } from "./validate.js";
 
 export type VerifyStatus =
@@ -35,6 +36,11 @@ export interface VerifyResult {
   status: VerifyStatus;
   exitCode: 0 | 1 | 2 | 3;
   issues: ValidationIssue[];
+}
+
+export interface VerifyExecution {
+  validationResult: ValidationResult;
+  verifyResult: VerifyResult;
 }
 
 type IssueCategory = Exclude<VerifyStatus, "PASS">;
@@ -544,12 +550,19 @@ function artifactById(contract: ArtifactContractDocument): Map<
   return new Map(contract.required.map((artifact) => [artifact.id, artifact]));
 }
 
-export async function verifyDelivery(
+export async function executeVerification(
   options: VerifyOptions,
-): Promise<VerifyResult> {
+): Promise<VerifyExecution> {
   const inspection = await inspectBuildPack(options.buildPackDirectory);
+  const complete = (verifyResult: VerifyResult): VerifyExecution => ({
+    validationResult: inspection.result,
+    verifyResult,
+  });
+  const completeIssues = (issues: CategorizedIssue[]): VerifyExecution =>
+    complete(resultFromIssues(issues));
+
   if (inspection.result.status !== "PASS" || inspection.buildPack === null) {
-    return resultFromIssues(
+    return completeIssues(
       mappedBuildPackIssues(
         inspection.result.status as "VALIDATION_FAIL" | "OPERATIONAL_ERROR",
         inspection.result.issues,
@@ -589,7 +602,7 @@ export async function verifyDelivery(
         ? error.code
         : "GIT_OPERATION_FAILED";
     issues.push(issue("OPERATIONAL_ERROR", "<git>", "<root>", reason));
-    return resultFromIssues(issues);
+    return completeIssues(issues);
   }
 
   for (const path of changedPaths) {
@@ -636,12 +649,12 @@ export async function verifyDelivery(
           ),
         ),
       );
-      return resultFromIssues(issues);
+      return completeIssues(issues);
     }
     const validator = await getManifestValidator();
     if (!validator(parsed.value)) {
       issues.push(...schemaIssues(validator.errors));
-      return resultFromIssues(issues);
+      return completeIssues(issues);
     }
     manifest = parsed.value as EvidenceManifest;
   } catch (error: unknown) {
@@ -652,7 +665,7 @@ export async function verifyDelivery(
     issues.push(
       issue("OPERATIONAL_ERROR", MANIFEST_FILE, "<root>", reason),
     );
-    return resultFromIssues(issues);
+    return completeIssues(issues);
   }
 
   const seenManifestIds = new Map<string, number>();
@@ -836,5 +849,12 @@ export async function verifyDelivery(
     );
   }
 
-  return resultFromIssues(issues);
+  return completeIssues(issues);
+}
+
+export async function verifyDelivery(
+  options: VerifyOptions,
+): Promise<VerifyResult> {
+  const execution = await executeVerification(options);
+  return execution.verifyResult;
 }
