@@ -102,3 +102,20 @@
 - **Enforcement boundary**：Action 能證明非 PASS check 不是綠燈；只有 repository 另行把該唯一 check 設為 required status check，才能宣稱 failure 阻止 Merge。M4 不自行修改 branch protection、ruleset、billing 或 repository visibility。
 - **Tradeoff**：tracked bundle 增加 repository 體積與 freshness gate；換取 consumer runtime 不依賴 npm registry，並把供應鏈變更集中在 source build / review。GitHub check UI 仍把四態壓成 success / failure；正常 bounded execution 的完整四態保留在 outputs 與 canonical result，超限則明確成為 Action infrastructure failure。
 - **Revisit trigger**：只有當公開使用證明 bundle 體積、啟動時間、Node runtime、annotation 數量或 Action distribution 無法由此薄 adapter 合理承接時，才評估不同 packaging；Evidence provenance、身份驗證、merge queue 或 hosted verification 必須另立信任模型與里程碑，不得偷偷擴進 M4。
+
+## D014 — M5 分成 private release candidate 與 public human gate
+
+- **Decision**：M5 先在 private repository 內完成內容掃描、dependency license inventory、推薦 license 的相容性預檢、source-checkout 文件、三命令 release example、fresh-environment gate 與獨立 review，產生 `READY_FOR_HUMAN_GATE`。Feyker 選定 project license 與 public route 後，先在 private 邊界寫入 license metadata 並重跑一致性 gate；全綠才執行 visibility／new repo、exact tag、GitHub Release 與 required-check enforcement。
+- **Reason**：repository visibility 可再改回 private，但公開內容、外部 clone 與 public fork 無法收回。現有 38 個 commit 會公開一個非 noreply Gmail，repo 也含私人工作台 automation 歷史；先完成可逆 RC 能讓 Feyker 看見精確公開面，再選擇接受既有 history 或建立乾淨 public repo。
+- **Distribution boundary**：V0.1 是 GitHub source / Action release，保留 package `"private": true`，不發布 npm、Marketplace、binary 或自建 release automation。README 只承諾 Node 24 LTS 的 exact-tag source checkout；Action consumer 由 annotated tag 解析實際 commit，再 pin full SHA，避免 release commit 的自我參照。
+- **Enforcement boundary**：Public release 後的 branch ruleset / required status check 是 repository 設定，必須以真實 FAIL blocked → PASS mergeable receipt 證明；不得把它描述成 Action 自身能力。
+- **Tradeoff**：M5 多一個 private checkpoint，也可能選擇保留 private evidence repo 與乾淨 public product repo 兩個 provenance 角色；換取的是不以不可回收的公開變更作測試，也不為了清理外觀 rewrite 已驗證 history。
+- **Revisit trigger**：只有當 private RC 為 `READY_FOR_HUMAN_GATE`、Feyker 已選定 license 與公開路線，而且選定 license 的 private consistency gate 全綠，才進入 M5B；若未來有真實 npm distribution 需求，另立 packaging / registry trust 任務。
+
+## D015 — M5B 採 MIT 與乾淨 public repository
+
+- **Decision**：Feyker 於 2026-08-29 明確選定 `MIT + CLEAN_PUBLIC_REPO`。Project license 使用官方 MIT template，`Copyright (c) 2026 Feyker5642`；現有 private repository 政名為 `safe-build-kit-evidence`，保留完整施工 history / receipts；canonical public repository 使用 `Feyker5642/safe-build-kit`。
+- **Public tree boundary**：public 初始 commit 只取 `tasks/005-public-release.md` 的 52-file product allowlist；使用 GitHub noreply author，private commit Gmail、tasks 與工作台文件不進 public history。Licensed private source RC 與無 parent 的 public root commit 不會共用 commit OID；二者以排序後的 path / blob manifest 證明逐檔相同，public root 仍須獨立重跑完整 gate。
+- **Release boundary**：先在 private 邊界完成 LICENSE / package metadata / README 一致性、full gate 與 secret scan。Private repo 政名後，必須先把本機 `origin` 明確改到 `safe-build-kit-evidence.git` 並 read-back，才建立 canonical public repo；public 初始 `main`、canary commits 與 annotated tag 的 author / committer / tagger 全部固定 GitHub noreply identity。新 repo 先以 non-draft benign canary PR 取得 `Safe Build M4` green 與 GitHub Actions integration，再建立 active ruleset，於同 PR 證明 FAIL blocked → workflow 精確還原後 PASS mergeable；通過後才建立不可移動的 `v0.1.0` 與 verified GitHub Release。External fork workflow policy 固定為 `all_external_contributors`。Canary PR 關閉但 branch 保留；所以單一 root commit 邊界只描述 public `main` / tag，不描述所有 refs。
+- **Tradeoff**：維持 private evidence repo 與 public product repo 兩個 provenance 角色；換取 canonical public URL 不暴露私人施工 identity / history，也不 rewrite 已驗證 evidence history。
+- **Non-goals**：不發布 npm / Marketplace / binary，不簽署 tag，不改 verifier / Action semantics，不刪除 private history 或 branches。

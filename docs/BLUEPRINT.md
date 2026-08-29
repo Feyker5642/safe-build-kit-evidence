@@ -33,7 +33,7 @@ Safe Build Kit 把需求先整理成可審查的 Build Pack，再以確定性程
 
 ### GitHub Action
 
-在後續里程碑把相同的確定性驗證放進既有 GitHub 工作流程，不建立另一套驗證語意。
+把相同的確定性驗證放進既有 GitHub pull request 工作流程，不建立另一套驗證語意。Action 只投影 verifier 結果；只有 repository 另外把該 check 設為 required status check，才會阻止 Merge。
 
 ## 4. Build Pack 固定四檔
 
