@@ -111,3 +111,11 @@
 - **Enforcement boundary**：Public release 後的 branch ruleset / required status check 是 repository 設定，必須以真實 FAIL blocked → PASS mergeable receipt 證明；不得把它描述成 Action 自身能力。
 - **Tradeoff**：M5 多一個 private checkpoint，也可能選擇保留 private evidence repo 與乾淨 public product repo 兩個 provenance 角色；換取的是不以不可回收的公開變更作測試，也不為了清理外觀 rewrite 已驗證 history。
 - **Revisit trigger**：只有當 private RC 為 `READY_FOR_HUMAN_GATE`、Feyker 已選定 license 與公開路線，而且選定 license 的 private consistency gate 全綠，才進入 M5B；若未來有真實 npm distribution 需求，另立 packaging / registry trust 任務。
+
+## D015 — M5B 採 MIT 與乾淨 public repository
+
+- **Decision**：Feyker 於 2026-08-29 明確選定 `MIT + CLEAN_PUBLIC_REPO`。Project license 使用官方 MIT template，`Copyright (c) 2026 Feyker5642`；現有 private repository 政名為 `safe-build-kit-evidence`，保留完整施工 history / receipts；canonical public repository 使用 `Feyker5642/safe-build-kit`。
+- **Public tree boundary**：public 初始 commit 只取 `tasks/005-public-release.md` 的 52-file product allowlist；使用 GitHub noreply author，private commit Gmail、tasks 與工作台文件不進 public history。Licensed private source RC 與無 parent 的 public root commit 不會共用 commit OID；二者以排序後的 path / blob manifest 證明逐檔相同，public root 仍須獨立重跑完整 gate。
+- **Release boundary**：先在 private 邊界完成 LICENSE / package metadata / README 一致性、full gate 與 secret scan。Private repo 政名後，必須先把本機 `origin` 明確改到 `safe-build-kit-evidence.git` 並 read-back，才建立 canonical public repo；public 初始 `main`、canary commits 與 annotated tag 的 author / committer / tagger 全部固定 GitHub noreply identity。新 repo 先以 non-draft benign canary PR 取得 `Safe Build M4` green 與 GitHub Actions integration，再建立 active ruleset，於同 PR 證明 FAIL blocked → workflow 精確還原後 PASS mergeable；通過後才建立不可移動的 `v0.1.0` 與 verified GitHub Release。External fork workflow policy 固定為 `all_external_contributors`。Canary PR 關閉但 branch 保留；所以單一 root commit 邊界只描述 public `main` / tag，不描述所有 refs。
+- **Tradeoff**：維持 private evidence repo 與 public product repo 兩個 provenance 角色；換取 canonical public URL 不暴露私人施工 identity / history，也不 rewrite 已驗證 evidence history。
+- **Non-goals**：不發布 npm / Marketplace / binary，不簽署 tag，不改 verifier / Action semantics，不刪除 private history 或 branches。

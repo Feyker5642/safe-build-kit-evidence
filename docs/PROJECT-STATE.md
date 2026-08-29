@@ -5,8 +5,9 @@
 ## Current Milestone
 
 - **Current milestone**：M5 — Public Release
-- **Current phase**：M5A — Private Release Candidate
-- **M5A status**：READY_FOR_HUMAN_GATE
+- **Current phase**：M5B — Private License Consistency
+- **M5A status**：READY_FOR_HUMAN_GATE（completed）
+- **M5B status**：LICENSE_CONSISTENCY
 - **Previous milestone**：M4 — GitHub Action
 - **M4 status**：CLOSED
 
@@ -84,7 +85,7 @@ M5A 尚未公開 repository，也尚未建立 tag / Release。已完成：
 - dependency / scan：npm audit 0；dependency licenses inventory 完成；RC history、clean staging、PR #2 與新 Actions log 都是 0 Gitleaks findings
 - exact-tag rehearsal：本機 annotated tag 可解析 peeled full SHA；tag clone 後 install、build、example 全綠，但不替代公開後 anonymous receipt
 - independent closeout：首輪 6 個 findings 全數修正，第二輪 `No issues found.`
-- live boundary：repo 仍 private、`LICENSE` 缺失、tag 0、Release 0；M5A 只等待 Public Route + License Gate
+- M5A closeout snapshot：當時 repo 仍 private、`LICENSE` 缺失、tag 0、Release 0；Feyker 後續已通過 D015 的 MIT + clean-public Gate
 
 ## Implemented Product Capabilities
 
@@ -240,8 +241,8 @@ M5 是產品主線；automation 不是新的 Milestone。
 
 下一步：
 
-1. 依 `tasks/005-public-release.md` 完成 M5A：Node 24 source-checkout 文件、三命令 release example、負向 tamper gate、full / fresh-clone verification 與獨立 public review。
-2. M5A 完成所有不依賴 license 選擇的 gate 後進入 `READY_FOR_HUMAN_GATE`，只問一次：選定 license，以及採 `EXISTING_REPO_PUBLIC`、推薦的 `CLEAN_PUBLIC_REPO` 或 `NO_PUBLIC_RELEASE`；選定 license 的一致性仍先在 private 邊界驗完。
-3. Gate 前保持 private、零 tag、零 Release；不刪除文件、不改寫 history。
-4. M5B 公開後才建立 annotated `v0.1.0`、公開 Release、secret-scanning read-back 與 required `Safe Build M4` enforcement receipt。
+1. 完成已選定 MIT license 的 private consistency / full / fresh-clone / secret-scan gate。
+2. Merge PR #2 後把 private repo 改名為 `safe-build-kit-evidence`，立即修正並 read-back本機 `origin`；再從 product allowlist 建立 canonical public `safe-build-kit`。
+3. Public 初始 main 使用 GitHub noreply identity；先建立 protection / required `Safe Build M4` 並取得 FAIL blocked → PASS mergeable receipt。
+4. Enforcement 全綠後才建立 annotated `v0.1.0`、公開 Release、secret-scanning read-back與無 credential helper 的 anonymous exact-tag clone receipt。
 5. Automation prototype 不得阻塞或擴張 M5。

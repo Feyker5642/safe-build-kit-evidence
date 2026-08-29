@@ -197,3 +197,7 @@ Outputs 在合計不超過 512 KiB UTF-16 safety budget 時，保留 canonical `
 `package.json` 的 V0.1 版本是 `0.1.0`。目前完整 source gate 為 115 tests、113 pass、0 fail、2 個既有 Windows skips、0 todo；其中包含 release example 的 PASS、GitHub Actions `GITHUB_OUTPUT` 隔離、故意竄改後 FAIL／1，以及另建乾淨 fixture 後恢復 PASS／0。
 
 正式 Release 的 annotated tag 才是可重現版本邊界；未帶 tag 的 branch checkout 應視為開發快照。Action consumer 即使使用版本 tag 辨識版本，正式 gate 仍應 pin 實際驗過的 full commit SHA。
+
+## 授權
+
+Safe Build Kit 採用 [MIT License](LICENSE)，copyright holder 為 `Feyker5642`。
