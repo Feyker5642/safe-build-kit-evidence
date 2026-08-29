@@ -30,6 +30,12 @@ const exampleBuildPack = resolve(
 const cliPath = resolve(projectRoot, "dist", "cli.js");
 const actionBundleDirectory = resolve(projectRoot, "action-dist");
 const actionMetadataPath = resolve(projectRoot, "action.yml");
+const actionWorkflowPath = resolve(
+  projectRoot,
+  ".github",
+  "workflows",
+  "m4-action-smoke.yml",
+);
 const { executeVerification, verifyDelivery } = await import("../dist/verify.js");
 const hostileControlKey =
   "unsafe~/\u0000\n\r\t\u001b\u001f\u007f\u009f\u2028\u2029名稱";
@@ -548,6 +554,32 @@ test("GitHub Action metadata exposes only the bounded M4 contract", async () => 
     using: "node24",
     main: "action-dist/index.js",
   });
+});
+
+test("M4 pull request workflow is read-only and pins every external Action", async () => {
+  const workflowText = await readFile(actionWorkflowPath, "utf8");
+  const workflow = parse(workflowText);
+
+  assert.deepEqual(workflow.on, { pull_request: null });
+  assert.deepEqual(workflow.permissions, { contents: "read" });
+  assert.equal(workflow.jobs["m4-action-smoke"]["runs-on"], "ubuntu-latest");
+  assert.doesNotMatch(workflowText, /pull_request_target/u);
+  assert.doesNotMatch(workflowText, /continue-on-error/u);
+  assert.doesNotMatch(workflowText, /secrets\./u);
+  const externalUses = [...workflowText.matchAll(/uses:\s+([^\s#]+)/gu)]
+    .map((match) => match[1])
+    .filter((value) => value !== "./");
+  assert.ok(externalUses.length > 0);
+  assert.ok(
+    externalUses.every((value) => /@[0-9a-f]{40}$/u.test(value)),
+    externalUses.join("\n"),
+  );
+  assert.match(
+    workflowText,
+    /ref:\s+\$\{\{ github\.event\.pull_request\.head\.sha \}\}/u,
+  );
+  assert.match(workflowText, /fetch-depth:\s+0/u);
+  assert.match(workflowText, /persist-credentials:\s+false/u);
 });
 
 test("bundled GitHub Action fails closed before verification on an empty input", async () => {
