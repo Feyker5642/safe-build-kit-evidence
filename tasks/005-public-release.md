@@ -2,7 +2,7 @@
 
 ## Status
 
-`M5B_BLOCKED_PUBLIC_IDENTITY`
+`M5B_BLOCKED_PLATFORM_IDENTITY_CONTRACT`
 
 ## Mode
 
@@ -10,7 +10,7 @@
 
 ## Goal
 
-把已通過 M5A 的 M0–M4 產品樹發布為 Safe Build Kit `v0.1.0` GitHub source release。M5B 先在 private 邊界完成已選定 MIT license 的一致性與 fresh-clone gate，再建立只有產品白名單的乾淨 public repository，證明 required check 真實阻擋紅燈、放行綠燈，最後完成 annotated tag、公開 Release 與未登入 exact-tag clone。
+把已通過 M5A 的 M0–M4 產品樹發布為 Safe Build Kit `v0.1.0` GitHub source release。M5B 先在 private 邊界完成已選定 MIT license 的一致性與 fresh-clone gate，再建立只有產品白名單的乾淨 canonical repository，在可安全執行的 governance boundary 證明 required check 真實阻擋紅燈、放行綠燈；嚴格路線完成並關閉 canary PR 後才公開，最後建立 annotated tag、公開 Release 與未登入 exact-tag clone。
 
 ## M5A Baseline（historical）
 
@@ -135,12 +135,12 @@
 - Required status check 是 repository enforcement，不得改寫成 Action 自己提供的能力。
 - Private repo rename 後，必須立刻把本機 `origin` 明確改為 `https://github.com/Feyker5642/safe-build-kit-evidence.git` 並 read-back；在此之前不得建立新的 canonical `safe-build-kit`，避免舊 remote redirect 悄悄指到 public repo。
 - Public initial commit、canary commits 與 annotated tag 必須固定 `272388542+Feyker5642@users.noreply.github.com`；以 `git cat-file -p` read-back author、committer、tagger，不讓 private Git identity 進 public history。
-- Clean-public identity 也涵蓋 GitHub 自動產生的 PR synthetic merge commit。Attempt 2 必須先保持 private，以 benign PR 讀回該 commit 的 author / committer 都是 noreply；任何 private email 都先停止，不能等公開後再補掃。
+- Clean-public identity 也涵蓋 GitHub 自動產生的 PR synthetic merge commit。嚴格路線的 attempt 2 必須保持 private，完整跑過 benign bootstrap、deliberate FAIL 與 restore 三個 PR head，逐次讀回 synthetic commit 的 author / committer 都是 noreply，並在關閉 PR 後才允許公開；任何 private email 都先停止。維持 GitHub Free 的 bounded-risk 路線無法把 required rules 留在 private，必須另有 Feyker 對 account privacy 與公開階段 residual risk 的明確授權，不能沿用一般 repo / release 授權。
 - Licensed private source RC 與無 parent 的 public root commit 必然是不同 commit OID；不得宣稱二者是同一 commit。以排序後的 `mode / blob OID / path` manifest 證明 public 52-file tree 與 private RC 的同一白名單逐檔一致，並在 public root commit 重新跑完整 gate。
 - 加入 `LICENSE` 後，private evidence tree 預期 61 個 tracked files；clean public root 精確為 52 個 files。任何多帶、漏帶或 blob manifest 差異都停止發布。
 - Enforcement canary 唯一可暫時偏離 release tree 的路徑是 public canary branch 上的 `.github/workflows/m4-action-smoke.yml`：先加一行無害註解取得 bootstrap green，再重用已驗證的 5-line deliberate tamper，restore commit 必須把該檔精確還原成 public `main` blob。Canary PR 關閉但 branch 不刪除。
 - 最終「單一乾淨 root commit」只描述 public `main` 與 `v0.1.0` 可達 history；保留的 canary branch 會另外含 noreply canary / restore commits，不得把整個 public repository 說成只有一個 reachable commit。
-- 新 public repo 一開始沒有可選作 required check 的近期成功紀錄；M5B 固定順序：public initial `main` → non-draft benign canary PR 取得 `Safe Build M4` PASS 與該 repo 的 GitHub Actions integration → 建立 active protection / required check → 同 PR deliberate FAIL blocked → workflow 還原為 `main` blob且 PASS mergeable → close without merge → annotated tag / Release。Enforcement 尚未證明前不得發布 `v0.1.0`。
+- 新 repo 一開始沒有可選作 required check 的近期成功紀錄。嚴格路線固定順序：private initial `main` → non-draft benign canary PR 取得 `Safe Build M4` PASS 與該 repo 的 GitHub Actions integration → 在 private 建立 active protection / required check → 同 PR deliberate FAIL blocked → workflow 還原為 `main` blob且 PASS mergeable → 每次 synthetic identity read-back → close without merge → public visibility → annotated tag / Release。只有 Feyker 另行選定 bounded-risk GitHub Free 路線時，這段 enforcement 才能在 public 執行，且每顆新 synthetic commit 必須立即稽核。Enforcement 尚未證明前不得發布 `v0.1.0`。
 - 若任何 reachable history 或 GitHub metadata 含秘密，先停止；不先刪除、改寫 history、force push、刪 branch/run/artifact 或假裝只修 HEAD 就安全。
 - 不刪除任何檔案或資料夾；若選定 existing-repo route 且需移除私人工作台文件，先取得 Feyker 的精確刪除／封存裁定。
 
@@ -149,7 +149,7 @@
 - M5A 使用現有 `create-action-smoke-fixture.mjs` 的 synthetic contract / Evidence，新增一個使用者可直接執行的 release example runner；不複製 fixtures。
 - README 只承諾 annotated `v0.1.0` exact-tag checkout、`npm ci`、validate / verify / report quick start、PASS 邊界與 tag-to-full-SHA Action pinning。M5A 尚無 tag，改以 exact candidate commit 驗相同步驟；M5B 才能證明 README 的匿名 tag clone。
 - Node support 先收斂到已驗證的 Node 24 LTS，engine range 使用 `>=24 <25`；若未來有真實 Node 22 或 future-major 使用需求，再用同一 gate 擴大支援。
-- 公開後先使用 protection / ruleset 要求 PR、唯一 `Safe Build M4` status check、禁止 force push 與 deletion；實際 red → blocked → green receipt 通過後，才使用 annotated tag + verified draft GitHub Release。GitHub 自動 source archives 已足夠，不另造 asset。
+- 嚴格路線先在 private 使用 protection / ruleset 要求 PR、唯一 `Safe Build M4` status check、禁止 force push 與 deletion；實際 red → blocked → green、逐顆 identity receipt 與 close-without-merge 通過後，才公開並使用 annotated tag + verified draft GitHub Release。若明確選定 bounded-risk GitHub Free 路線，才改為公開後執行 enforcement 與即時 identity audit。GitHub 自動 source archives 已足夠，不另造 asset。
 
 ## Decisions Made Without Another Prompt
 
@@ -236,7 +236,9 @@
 - Anonymous rehearsal：在 attempt 公開期間，關閉 credential helper / askpass 後，HTTPS `--no-local --branch v0.1.0 --single-branch` clone 成功；detached HEAD / peeled tag 都是 `8824c7d`，52 tracked files、clean。README 的 `npm ci`、build、release example、完整 tests、audit、bundle freshness 全綠；source archive HTTP 200。這些 receipts 不抵銷後續 privacy blocker。
 - Secret boundary：attempt 公開期間 GitHub Secret scanning / Push protection 都是 enabled；alerts API HTTP 200、open alerts 0。`scan-history` 為 `NOT_APPLICABLE / ENTITLEMENT_UNAVAILABLE`，因該遙測 endpoint 另需 GHAS license；不把 404 當零警示，也不為此擴權付費。官方 Gitleaks 對 public 4 commits、3 份 Actions logs、PR / tag / Release metadata 都是 0 findings；零 findings 不擴張為「任何 detector 都不可能找到秘密」。
 - Final identity blocker：GitHub 為 PR #1 自動產生的 synthetic merge commit `4a7b858a20be0ed581b03ec173725d24ccdf905f` 使用私人 email 作 author；attempt 公開時匿名 commits API / HTML 都可讀。關閉 PR 後 merge ref 消失，但物件仍可憑 SHA 讀取；刪 branch 也無法修復。已立即把 repo 改回 PRIVATE 並改名，匿名 repo / commit API 現為 404；已被外界複製的資料仍無法收回。
+- Repo-level alternative review：GitHub 官方沒有承諾 synthetic test-merge 的 author / committer email 選擇規則，也沒有 API 可指定或改寫。Status / Checks、ruleset Evaluate、direct-push rejection、merge queue 都不能等價證明同一 PR 的 required-check `BLOCKED → MERGEABLE`。Actions bot PR 雖可 bounded experiment，但需另開 repo Actions 寫入 / 建 PR 權限、留下 control ref，且 bot-created PR workflow 每次需 write 使用者批准，synthetic identity 仍無官方保證；本輪判為 `evaluate_later`，不拿來繞過 clean-public gate。
+- Private enforcement read-back：attempt 1 維持 PRIVATE 時，ruleset 與 classic branch-protection API 均回 HTTP 403：`Upgrade to GitHub Pro or make this repository public to enable this feature.` 因此目前不能在不可公開邊界內取得真實 required-check `BLOCKED → MERGEABLE` receipt。
 
 ## Exit
 
-M5B 尚未完成；Stop Condition「public identity / private-data finding 未處理」已觸發。唯一推薦路線是由 Feyker 明確授權開啟 GitHub account 的 `Keep my email addresses private`，再建立全新的 private attempt 2；先在 private PR 讀回 synthetic merge author 已是 noreply，才允許公開、重跑 ruleset red / green、tag、Release 與 anonymous gate。Attempt 1 保留 private evidence，不刪除；不得接受縮小敘述冒充 `CLEAN_PUBLIC_REPO`。
+M5B 尚未完成；Stop Condition「public identity / private-data finding 未處理」已觸發。一次 private canary 不能涵蓋公開後 FAIL / restore 所生成的新 synthetic commits。嚴格零曝露推薦路線是取得 GitHub Pro / organization private ruleset entitlement，在 private attempt 2 完成 enforcement 與逐顆 identity audit、關閉 PR 後才公開；維持 GitHub Free 則必須由 Feyker明確授權 account privacy setting，並另行接受未受 GitHub 官方 identity 契約保證的 bounded public risk。Attempt 1 保留 private evidence，不刪除；不得接受縮小敘述冒充 `CLEAN_PUBLIC_REPO`。
