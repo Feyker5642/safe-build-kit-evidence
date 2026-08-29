@@ -119,3 +119,11 @@
 - **Release boundary**：先在 private 邊界完成 LICENSE / package metadata / README 一致性、full gate 與 secret scan。Private repo 政名後，必須先把本機 `origin` 明確改到 `safe-build-kit-evidence.git` 並 read-back，才建立 canonical public repo；public 初始 `main`、canary commits 與 annotated tag 的 author / committer / tagger 全部固定 GitHub noreply identity。新 repo 先以 non-draft benign canary PR 取得 `Safe Build M4` green 與 GitHub Actions integration，再建立 active ruleset，於同 PR 證明 FAIL blocked → workflow 精確還原後 PASS mergeable；通過後才建立不可移動的 `v0.1.0` 與 verified GitHub Release。External fork workflow policy 固定為 `all_external_contributors`。Canary PR 關閉但 branch 保留；所以單一 root commit 邊界只描述 public `main` / tag，不描述所有 refs。
 - **Tradeoff**：維持 private evidence repo 與 public product repo 兩個 provenance 角色；換取 canonical public URL 不暴露私人施工 identity / history，也不 rewrite 已驗證 evidence history。
 - **Non-goals**：不發布 npm / Marketplace / binary，不簽署 tag，不改 verifier / Action semantics，不刪除 private history 或 branches。
+
+## D016 — Clean-public identity 必須涵蓋 GitHub synthetic merge commit
+
+- **Decision**：`CLEAN_PUBLIC_REPO` 的 noreply identity gate 不只掃 local branches / tags，也必須在公開前讀回 GitHub 為 PR 產生的 synthetic merge commit。M5B attempt 1 因該 commit 使用私人 email 作 author 而失敗；repo 已立即改回 private 並改名 `safe-build-kit-release-attempt-1` 保存，canonical `safe-build-kit` 暫不建立。
+- **Reason**：PR 關閉後 merge ref 可消失，但 synthetic commit 仍可能憑 SHA 匿名讀取；只掃 `git ls-remote`、public branch history 或 agent-created commits 會漏掉 GitHub-owned identity surface。縮小「all public identities」的定義無法滿足 Feyker 已選定的 clean-public 目的。
+- **Next gate**：只有 Feyker 明確授權開啟 GitHub account 的 `Keep my email addresses private` 後，才建立 private attempt 2；先以 private benign PR 證明 synthetic merge author 是 noreply，再允許 visibility public、ruleset red / green、tag / Release 與 anonymous gate。
+- **Tradeoff**：多保留一個 private attempt repo，且已短暫公開的資料無法保證從外部 clone 收回；換取的是停止持續曝光、不刪 evidence，也不把 privacy failure 包裝成完成。
+- **Non-goals**：不自行改 account privacy setting、不刪 repo / branch / PR、不 rewrite history、不接受私人 email 作為 clean-public 的例外。

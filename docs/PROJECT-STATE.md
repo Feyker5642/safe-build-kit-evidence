@@ -5,18 +5,20 @@
 ## Current Milestone
 
 - **Current milestone**：M5 — Public Release
-- **Current phase**：M5B — Private License Consistency
-- **M5A status**：READY_FOR_HUMAN_GATE（completed）
-- **M5B status**：LICENSE_CONSISTENCY
+- **Current phase**：M5B — Blocked on GitHub Synthetic Merge Identity
+- **M5 status**：IN PROGRESS
+- **M5A status**：COMPLETED
+- **M5B status**：BLOCKED_ON_ACCOUNT_PRIVACY_AUTHORITY
 - **Previous milestone**：M4 — GitHub Action
 - **M4 status**：CLOSED
 
 ## Repository
 
-- Repository：`Feyker5642/safe-build-kit`
-- Visibility：Private
-- Local branch：`codex/m5-public-release`
-- Remote branch：`origin/codex/m5-public-release`
+- Canonical public target：`Feyker5642/safe-build-kit`（目前未建立）
+- Private release attempt：`Feyker5642/safe-build-kit-release-attempt-1`（PRIVATE，repo ID `1350234165`；root / tag target `8824c7d3e41c2c7ed6c4d60239fcbddb213fb5e4`）
+- Private evidence repository：`Feyker5642/safe-build-kit-evidence`（PRIVATE，repo ID `1347946232`）
+- Local branch：`main`
+- Local `origin`：`https://github.com/Feyker5642/safe-build-kit-evidence.git`
 - M2 closing commit：`0356bad2c441be923ef62cc9287ce20caf175e5f`
 - M3 contract / execution / report core / report command commits：`e767264`、`34fade2`、`c33840d`、`8615540`
 - M4 全部 commits：`7fce5d3`、`2b3a8e7`、`cb3ac25`、`1e635f7`、`6f62f78`、`2963a41`、`5cb44ee`、`70d9885`、`8e0965d`、`3f600cd`、`b717a06`；merge commit：`f537a80`
@@ -65,14 +67,14 @@ M4 在 Windows 本機與 GitHub-hosted Ubuntu runner 完成以下關閉驗證：
 - bundle staging：builder 不再建立累積的 UUID staging；Windows / Ubuntu 重建皆維持 tracked bundle clean
 - final PR / main：PR #1 merge commit `f537a80`；最新 GitHub run `33225952521` success；從 `origin/main` 全新 clone 後完整 gate 與 bundle freshness 全綠，worktree clean
 
-## M5A Public-Surface Preflight
+## M5A Public-Surface Preflight（historical）
 
-M5A 尚未公開 repository，也尚未建立 tag / Release。已完成：
+M5A 當時尚未公開 repository，也尚未建立 tag / Release；以下是 Gate 前 snapshot：
 
 - 官方 Gitleaks `v8.30.1` archive checksum 對齊 GitHub release；截至 M5 baseline `f537a80` 的 tracked tree、全部 38 commits 與 8 份 Actions logs 都是 0 findings
 - PR #1 body / comment / review 未命中 credential、private key、local user path 或 personal-email pattern；Actions artifacts 0
 - dependency audit：0 vulnerabilities；dependency licenses inventory 已完成
-- project release blockers：頂層 `LICENSE` 缺失；GitHub `licenseInfo=null`
+- 當時的 project release blockers：頂層 `LICENSE` 缺失；GitHub `licenseInfo=null`
 - public identity boundary：38 commits 使用同一個非 GitHub-noreply Gmail；若直接公開現有 repo，該 email 與歷史無法收回
 - public-content boundary：現有 history 含 Local MCP / automation 工作台紀錄，無 credential，但不是純產品內容
 - route recommendation：現有 repo 保持 private 作 evidence authority，另建立 product-only clean public repo；最終 route 與 license 仍待 Feyker Gate
@@ -86,6 +88,17 @@ M5A 尚未公開 repository，也尚未建立 tag / Release。已完成：
 - exact-tag rehearsal：本機 annotated tag 可解析 peeled full SHA；tag clone 後 install、build、example 全綠，但不替代公開後 anonymous receipt
 - independent closeout：首輪 6 個 findings 全數修正，第二輪 `No issues found.`
 - M5A closeout snapshot：當時 repo 仍 private、`LICENSE` 缺失、tag 0、Release 0；Feyker 後續已通過 D015 的 MIT + clean-public Gate
+
+## M5B Attempt 1 Evidence and Blocker
+
+- License / route：Feyker 選定 `MIT + CLEAN_PUBLIC_REPO`；licensed private RC `f9276d1`、PR #2 run `33230432553` success、merge `f3fe46b`，private fresh clone 全綠
+- Provenance：attempt root `8824c7d` 是 52-file、無 parent、GitHub noreply commit；與 private RC 的 path / mode / blob manifest delta 0。`main` / tag 只有此 root；保留的 canary branch 另有三個 noreply evidence commits
+- Public gate：115 tests、113 pass、0 fail、2 個既有 Windows skips、0 todo；audit 0、bundle clean、release example PASS、MIT 四處一致、Gitleaks tree / history 0 findings
+- Enforcement：ruleset `21781926` active、no bypass、PR required、0 reviews、strict `Safe Build M4` / integration `15368`、default branch deletion / force-push blocked。Run `33231108938` 真實 FAIL 時 PR #1 `BLOCKED`；restore run `33231167698` success 後 `CLEAN / MERGEABLE`；PR closed without merge，branch 保留
+- Release rehearsal：annotated `v0.1.0` tag object `c5e8db3` 指向 `8824c7d`；GitHub Release ID `378861466` 曾公開、非 prerelease；現隨 attempt repo 保持 private
+- Anonymous rehearsal：attempt 公開期間，完全停用 credential helper / askpass 的 exact-tag HTTPS clone 成功；detached HEAD `8824c7d`，README install / build / example 與完整 tests / audit / bundle 全綠；source archive HTTP 200
+- Secret boundary：attempt 公開期間 Secret scanning / Push protection enabled，alerts API HTTP 200 / open alerts 0；scan-history 因無 GHAS entitlement 記為 NOT_APPLICABLE。Public 4 commits、3 份 Actions logs、PR / tag / Release metadata 的官方 Gitleaks scan 皆 0 findings
+- Final blocker：PR #1 的 GitHub synthetic merge commit `4a7b858` 以私人 email 作 author，且 attempt 公開時可匿名讀取；這使 `CLEAN_PUBLIC_REPO` 身分門檻失敗。Repo 已立即改回 private、改名保存，匿名 repo / commit API 現為 404；外界既有 clone 無法收回
 
 ## Implemented Product Capabilities
 
@@ -233,16 +246,15 @@ ChatGPT
 - M3 原子發布保證是「final 目錄不存在或完整」；它不是斷電安全的 filesystem transaction，也不承諾 network filesystem 或跨 volume 行為。
 - M3 若在 staging 寫入或 rename 中途失敗，未發布的唯一 staging 目錄可能保留作為 failure evidence；目前不自動刪除、不重試，也不阻止之後以新的唯一 staging 再次執行。
 - M4 Action PASS 仍受 D009 信任邊界限制：不證明 Evidence producer、測試執行或 approver 身分；hostile-PR gate 必須 pin Action full SHA 並使用 trusted frozen Build Pack。
-- Private repository 目前方案不提供 ruleset / required status check；M4 已證明非 PASS check 會失敗，但尚不能宣稱 failure 一定阻止 Merge。M5 公開化後再建立 enforcement receipt。
+- Attempt 1 的 active ruleset 已證明 FAIL blocked → restored PASS mergeable，但該 repo 因 identity blocker 已改回 private；目前沒有 canonical public release。這份 receipt 不改寫 D009 的 Evidence producer / approver trust boundary。
 
 ## Next
 
-M5 是產品主線；automation 不是新的 Milestone。
+M5B 停在一個需要 Feyker 明確授權的 GitHub account privacy setting；automation 不是新的 Milestone。
 
 下一步：
 
-1. 完成已選定 MIT license 的 private consistency / full / fresh-clone / secret-scan gate。
-2. Merge PR #2 後把 private repo 改名為 `safe-build-kit-evidence`，立即修正並 read-back本機 `origin`；再從 product allowlist 建立 canonical public `safe-build-kit`。
-3. Public 初始 main 使用 GitHub noreply identity；先以 non-draft benign canary PR 取得該 repo 的 `Safe Build M4` PASS / integration，再建立 active required rule，於同 PR 取得 deliberate FAIL blocked → workflow 還原後 PASS mergeable receipt。
-4. Enforcement 全綠後才建立 annotated `v0.1.0`、公開 Release、secret-scanning read-back與無 credential helper 的 anonymous exact-tag clone receipt。
-5. Automation prototype 不得阻塞或擴張 M5。
+1. 等待 Feyker 明確授權：開啟 GitHub account 的 `Keep my email addresses private`。這是 account-level privacy mutation，不能由既有 repo / release 授權代推。
+2. 授權後建立全新 private attempt 2；先在 private benign PR 讀回 GitHub synthetic merge commit 的 author 已是 noreply，再公開 canonical `safe-build-kit`。
+3. 公開後重跑 active ruleset red / green、annotated tag / Release、secret read-back 與 anonymous exact-tag clone；任何 private identity 再出現就停止。
+4. Attempt 1 與 `safe-build-kit-evidence` 都保持 private，不刪除；M5B 完成前不啟動 external consumer pilot、M6、Dashboard 或 Harness。
