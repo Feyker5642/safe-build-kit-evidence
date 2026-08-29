@@ -38,6 +38,37 @@ Safe Build Kit 不執行 Agent，不提供模型，不提供 Sandbox，不管理
 
 M0 已凍結文件、Schema、模板與 Synthetic Example；M1 已實作 `safe-build validate`；M2 已實作 `safe-build verify`；M3 已實作 `safe-build report`；M4 已實作 bundled GitHub Action 並完成真實 PR red → green receipt。
 
+## V0.1 取得與安裝
+
+V0.1 是 GitHub source / Action release，不是 npm registry package。需要 Git、Node.js 24 LTS，以及 Node.js 隨附的 npm。
+
+```powershell
+git clone https://github.com/Feyker5642/safe-build-kit.git
+cd safe-build-kit
+npm ci
+npm run build
+```
+
+`npm ci` 依 lockfile 安裝固定版本的 dependencies；`npm run build` 產生 `dist/` CLI。`package.json` 保留 `"private": true`，用來阻止意外執行 `npm publish`。
+
+## 一鍵可重現範例
+
+完成安裝後，在 PowerShell 執行：
+
+```powershell
+node .\scripts\run-release-example.mjs $env:TEMP
+```
+
+macOS / Linux 可改用：
+
+```bash
+node ./scripts/run-release-example.mjs "${TMPDIR:-/tmp}"
+```
+
+這個指令會在指定的既有目錄下建立一個不覆寫舊資料的唯一子目錄，依序真跑 `validate`、`verify`、`report`，成功時只輸出一行 JSON。JSON 內的 `reportJson` 與 `reportHtml` 是可直接開啟的報告路徑；預期 `status` 是 `PASS`，command exit code 是 0。
+
+範例使用的是 synthetic Evidence（人工合成的證據資料），所以它只證明工具流程與 Evidence 內部一致；不證明真實測試曾執行、Artifact 產生者可信或來源身分已驗證。
+
 ## M1 使用方式
 
 在全新 checkout 中執行：
@@ -149,11 +180,11 @@ Outputs 在合計不超過 512 KiB UTF-16 safety budget 時，保留 canonical `
 - `schemas/`：四份 Build Pack JSON Schema 與一份 Evidence Manifest Schema。
 - `examples/quote-intake/`：不含真實客戶資料的完整 Synthetic Example。
 - `src/`：M1 validate、M2 verify 與 M3 report 的確定性 CLI 邏輯。
-- `tests/`：validate／verify／report 的有效、無效與安全邊界測試。
-- `scripts/`：建置時複製固定 Schema 的必要腳本。
+- `tests/`：validate／verify／report／release example 的有效、無效與安全邊界測試。
+- `scripts/`：建置、Action fixture 與一鍵 release example 腳本。
 - `action.yml`、`action-dist/`：M4 Action contract 與不需 runtime install 的預建 bundle。
-- `tasks/001-foundation.md`、`tasks/004-github-action.md`：M0 與 M4 工作範圍及驗收狀態。
+- `tasks/001-foundation.md`、`tasks/004-github-action.md`、`tasks/005-public-release.md`：M0、M4 與 M5 工作範圍及驗收狀態。
 
 ## 專案狀態
 
-M0 Foundation Commit：`35e0d67`。M1 validate 基準 Commit：`e53710c`。M2 closing Commit：`0356bad`。M3 單次 execution／machine core／report command 的實作 Commits：`34fade2`、`c33840d`、`8615540`。M4 contract／Action／workflow／cross-platform fix／green restore Commits：`7fce5d3`、`2b3a8e7`、`cb3ac25`、`6f62f78`、`2963a41`。Repository 已有 private GitHub Remote；目前產品主線是 M5 Public Release。
+M0 Foundation Commit：`35e0d67`。M1 validate 基準 Commit：`e53710c`。M2 closing Commit：`0356bad`。M3 contract／單次 execution／machine core／report command Commits：`e767264`、`34fade2`、`c33840d`、`8615540`。M4 全部 Commits：`7fce5d3`、`2b3a8e7`、`cb3ac25`、`1e635f7`、`6f62f78`、`2963a41`、`5cb44ee`、`70d9885`、`8e0965d`、`3f600cd`、`b717a06`；merge Commit：`f537a80`。M4 最終完整驗證為 111 tests、109 pass、0 fail、2 個既有 Windows skips、0 todo。Repository 目前仍是 private；產品主線正在執行 M5A Private Release Candidate，尚未公開、建立 tag 或 Release。

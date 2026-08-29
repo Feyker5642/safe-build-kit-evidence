@@ -2,7 +2,7 @@
 
 ## Status
 
-`READY_FOR_READONLY_REVIEW`
+`CLOSED`
 
 ## Mode
 
@@ -37,4 +37,4 @@
 
 ## Exit
 
-所有 Acceptance Gates 通過後，M0 只進入唯讀審查；不得因文件完成而宣稱 M1 已開始。
+M0 已在 commit `35e0d67` 完成並經後續 M1–M4 使用同一組凍結契約驗證。上方「零 commit、零 remote」與 Non-goals 是 M0 當時的施工邊界，不是後續里程碑的永久 repository 狀態。

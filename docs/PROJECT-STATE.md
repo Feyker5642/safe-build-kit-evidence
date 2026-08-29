@@ -5,6 +5,7 @@
 ## Current Milestone
 
 - **Current milestone**：M5 — Public Release
+- **Current phase**：M5A — Private Release Candidate
 - **Previous milestone**：M4 — GitHub Action
 - **M4 status**：CLOSED
 
@@ -12,11 +13,11 @@
 
 - Repository：`Feyker5642/safe-build-kit`
 - Visibility：Private
-- Local branch：`main`
-- Remote branch：`origin/main`
+- Local branch：`codex/m5-public-release`
+- Remote branch：`origin/codex/m5-public-release`
 - M2 closing commit：`0356bad2c441be923ef62cc9287ce20caf175e5f`
 - M3 contract / execution / report core / report command commits：`e767264`、`34fade2`、`c33840d`、`8615540`
-- M4 contract / Action / workflow / cross-platform fix / green restore commits：`7fce5d3`、`2b3a8e7`、`cb3ac25`、`6f62f78`、`2963a41`
+- M4 全部 commits：`7fce5d3`、`2b3a8e7`、`cb3ac25`、`1e635f7`、`6f62f78`、`2963a41`、`5cb44ee`、`70d9885`、`8e0965d`、`3f600cd`、`b717a06`；merge commit：`f537a80`
 
 ## M2 Closing Evidence
 
@@ -49,7 +50,7 @@ M3 在 Windows 本機完成以下關閉驗證：
 
 M4 在 Windows 本機與 GitHub-hosted Ubuntu runner 完成以下關閉驗證：
 
-- local full suite：110 tests、108 pass、0 fail、2 skipped（既有 Windows 平台限制 fixtures）、0 todo
+- final local / fresh-main full suite：111 tests、109 pass、0 fail、2 skipped（既有 Windows 平台限制 fixtures）、0 todo
 - Action focused tests：PASS / FAIL / OPERATIONAL_ERROR / BLOCKED、empty-input fail-closed、metadata contract 與 repo 外 isolated bundle 全部通過
 - runtime packaging：tracked Node 24 bundle 內含固定 dependencies 與五份 schemas；consumer runtime 不執行 install、build 或 registry access
 - bundle freshness reverse check：故意改 source 後 freshness exit 1；還原重建後 exit 0
@@ -58,6 +59,21 @@ M4 在 Windows 本機與 GitHub-hosted Ubuntu runner 完成以下關閉驗證：
 - restored GitHub green：commit `2963a41`、run `33224845542`；同一 PR 移除 canary 後 source gates、bundle freshness、Action 與 PASS output assertions 全部 success
 - workflow boundary：`pull_request`、GitHub-hosted runner、`permissions: contents: read`、no secrets、checkout 不保存 credentials、external Actions pin full SHA
 - input integrity：Action 前後 repository、Build Pack、Evidence 與 HEAD hashes / refs 不變
+- structured-output boundary：合法 PASS 投影超過 512 KiB UTF-16 safety budget 時，在任何 partial output 前固定 fail closed、exit 2
+- bundle staging：builder 不再建立累積的 UUID staging；Windows / Ubuntu 重建皆維持 tracked bundle clean
+- final PR / main：PR #1 merge commit `f537a80`；最新 GitHub run `33225952521` success；從 `origin/main` 全新 clone 後完整 gate 與 bundle freshness 全綠，worktree clean
+
+## M5A Public-Surface Preflight
+
+M5A 尚未公開 repository，也尚未建立 tag / Release。已完成：
+
+- 官方 Gitleaks `v8.30.1` archive checksum 對齊 GitHub release；截至 M5 baseline `f537a80` 的 tracked tree、全部 38 commits 與 8 份 Actions logs 都是 0 findings
+- PR #1 body / comment / review 未命中 credential、private key、local user path 或 personal-email pattern；Actions artifacts 0
+- dependency audit：0 vulnerabilities；dependency licenses inventory 已完成
+- project release blockers：頂層 `LICENSE` 缺失；GitHub `licenseInfo=null`
+- public identity boundary：38 commits 使用同一個非 GitHub-noreply Gmail；若直接公開現有 repo，該 email 與歷史無法收回
+- public-content boundary：現有 history 含 Local MCP / automation 工作台紀錄，無 credential，但不是純產品內容
+- route recommendation：現有 repo 保持 private 作 evidence authority，另建立 product-only clean public repo；最終 route 與 license 仍待 Feyker Gate
 
 ## Implemented Product Capabilities
 
@@ -213,8 +229,8 @@ M5 是產品主線；automation 不是新的 Milestone。
 
 下一步：
 
-1. 依 `docs/ROADMAP.md` 定義 M5 Public Release 的 bounded checklist：公開內容掃描、license、version tag、fresh-environment usage 與 minimal example。
-2. Repo visibility 從 private 改為 public 是 M5 的人工決策 Gate；在 Feyker 明確確認前不改 visibility、不發布 tag。
-3. M5 公開後再把 `Safe Build M4` 設為 required status check，取得「failure 阻止 Merge」的 enforcement receipt；不把此 repo-setting 邊界改寫成 Action 能力。
-4. 對 multi-model review orchestration 保持 Reuse-First；在有比較結論前，不再擴充 43124 async prototype。
-5. 保留已驗證的 `43123` Streamable HTTP read-only / Bootstrap path，但不得讓 automation 工作阻塞 M5。
+1. 依 `tasks/005-public-release.md` 完成 M5A：Node 24 source-checkout 文件、三命令 release example、負向 tamper gate、full / fresh-clone verification 與獨立 public review。
+2. M5A 全綠後，只問一次：選定 license，以及採 `EXISTING_REPO_PUBLIC`、推薦的 `CLEAN_PUBLIC_REPO` 或 `NO_PUBLIC_RELEASE`。
+3. Gate 前保持 private、零 tag、零 Release；不刪除文件、不改寫 history。
+4. M5B 公開後才建立 annotated `v0.1.0`、公開 Release、secret-scanning read-back 與 required `Safe Build M4` enforcement receipt。
+5. Automation prototype 不得阻塞或擴張 M5。
