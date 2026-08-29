@@ -35,6 +35,7 @@
 - `package.json`
 - `package-lock.json`
 - `.github/workflows/m4-action-smoke.yml`
+- `.gitattributes`
 - `README.md`
 - `docs/PROJECT-STATE.md`
 
@@ -77,6 +78,7 @@
 - Bundle 從 repo 外的隔離目錄執行成功；不得讀取 repo `node_modules` 或 runtime 安裝依賴。
 - `action.yml` 明定五個 required inputs、四個 outputs、Node 24 bundle entry。
 - Source build 後 tracked bundle 無 freshness diff，bundle 內包含五份 schemas。
+- `action-dist/**` 固定以 LF checkout，Windows 與 Ubuntu 重建後都必須維持 clean worktree。
 - Action 前後 repository、Build Pack、Evidence 與 refs 不變。
 - 本機 focused tests 先 RED 後 GREEN；完整 gate 至少 103 tests、0 fail、最多 2 個既有 Windows skips、0 todo。
 - GitHub PR 先以故意損壞 artifact hash 得到真實 red check，再還原得到 green check；保存 run URL / commit / conclusion。
