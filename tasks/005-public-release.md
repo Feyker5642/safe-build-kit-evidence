@@ -238,6 +238,7 @@
 - Final identity blocker：GitHub 為 PR #1 自動產生的 synthetic merge commit `4a7b858a20be0ed581b03ec173725d24ccdf905f` 使用私人 email 作 author；attempt 公開時匿名 commits API / HTML 都可讀。關閉 PR 後 merge ref 消失，但物件仍可憑 SHA 讀取；刪 branch 也無法修復。已立即把 repo 改回 PRIVATE 並改名，匿名 repo / commit API 現為 404；已被外界複製的資料仍無法收回。
 - Repo-level alternative review：GitHub 官方沒有承諾 synthetic test-merge 的 author / committer email 選擇規則，也沒有 API 可指定或改寫。Status / Checks、ruleset Evaluate、direct-push rejection、merge queue 都不能等價證明同一 PR 的 required-check `BLOCKED → MERGEABLE`。Actions bot PR 雖可 bounded experiment，但需另開 repo Actions 寫入 / 建 PR 權限、留下 control ref，且 bot-created PR workflow 每次需 write 使用者批准，synthetic identity 仍無官方保證；本輪判為 `evaluate_later`，不拿來繞過 clean-public gate。
 - Private enforcement read-back：attempt 1 維持 PRIVATE 時，ruleset 與 classic branch-protection API 均回 HTTP 403：`Upgrade to GitHub Pro or make this repository public to enable this feature.` 因此目前不能在不可公開邊界內取得真實 required-check `BLOCKED → MERGEABLE` receipt。
+- Private enforcement reverse probe：只重用 attempt 1 的既有 canary branch / PR。Red `62f7d10` / run `33233285317` 真實 FAIL／exit 1，但 GitHub 回 `UNSTABLE / MERGEABLE`，沒有 required-rule `BLOCKED`；synthetic `74278dc` author 不是 noreply。Restore `bb6e451` / run `33233349478` success，branch tree 精確等於 `main`，PR `CLEAN / MERGEABLE`；synthetic `e0bc231` author仍不是 noreply。PR 已 close without merge、branch 保留、repo 持續 PRIVATE；全程未輸出實際 email。這直接拒絕 public-create-rule → private-enforce workaround。
 
 ## Exit
 
