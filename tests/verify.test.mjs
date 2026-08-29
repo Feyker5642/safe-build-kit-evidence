@@ -28,6 +28,14 @@ const exampleBuildPack = resolve(
   ".safe-build",
 );
 const cliPath = resolve(projectRoot, "dist", "cli.js");
+const actionBundleDirectory = resolve(projectRoot, "action-dist");
+const actionMetadataPath = resolve(projectRoot, "action.yml");
+const actionWorkflowPath = resolve(
+  projectRoot,
+  ".github",
+  "workflows",
+  "m4-action-smoke.yml",
+);
 const { executeVerification, verifyDelivery } = await import("../dist/verify.js");
 const hostileControlKey =
   "unsafe~/\u0000\n\r\t\u001b\u001f\u007f\u009f\u2028\u2029名稱";
@@ -176,6 +184,52 @@ async function runVerify(fixture, overrides = {}) {
     "--evidence",
     options.evidenceDirectory,
   ]);
+}
+
+function parseGitHubOutputFile(content) {
+  const outputs = {};
+  const lines = content.split(/\r?\n/);
+  for (let index = 0; index < lines.length; index += 1) {
+    const header = /^(.*?)<<(.*)$/.exec(lines[index]);
+    if (header === null) continue;
+    const [, name, delimiter] = header;
+    const value = [];
+    index += 1;
+    while (index < lines.length && lines[index] !== delimiter) {
+      value.push(lines[index]);
+      index += 1;
+    }
+    outputs[name] = value.join("\n");
+  }
+  return outputs;
+}
+
+async function runBundledAction(fixture, overrides = {}) {
+  const options = { ...fixture, ...overrides };
+  const isolatedRoot = await mkdtemp(join(tmpdir(), "safe-build-action "));
+  const isolatedBundle = join(isolatedRoot, "action-dist");
+  const outputPath = join(isolatedRoot, "github-output.txt");
+  await cp(actionBundleDirectory, isolatedBundle, { recursive: true });
+  await writeFile(outputPath, "", "utf8");
+  const env = {
+    ...process.env,
+    GITHUB_OUTPUT: outputPath,
+    NODE_PATH: "",
+    "INPUT_BUILD-PACK": options.buildPackDirectory,
+    INPUT_REPOSITORY: options.repository,
+    INPUT_BASE: options.baseCommit,
+    INPUT_HEAD: options.headCommit,
+    INPUT_EVIDENCE: options.evidenceDirectory,
+  };
+  const result = await execFileResult(
+    process.execPath,
+    [join(isolatedBundle, "index.js")],
+    { cwd: fixture.root, env },
+  );
+  return {
+    ...result,
+    outputs: parseGitHubOutputFile(await readFile(outputPath, "utf8")),
+  };
 }
 
 test("executeVerification exposes validation and verification results", async () => {
@@ -380,6 +434,30 @@ async function addChangedCommit(fixture, path, content = "changed\n") {
   });
 }
 
+async function addManyAllowedPaths(fixture, count) {
+  const directory = join(fixture.repository, "src", "quote-intake");
+  const filler = "x".repeat(120);
+  for (let start = 0; start < count; start += 100) {
+    const end = Math.min(start + 100, count);
+    await Promise.all(
+      Array.from({ length: end - start }, (_, offset) => {
+        const index = String(start + offset).padStart(4, "0");
+        return writeFile(
+          join(directory, `output-${index}-${filler}.txt`),
+          `${index}\n`,
+          "utf8",
+        );
+      }),
+    );
+  }
+  await runGit(fixture.repository, ["add", "--all"]);
+  await runGit(fixture.repository, ["commit", "-m", `add ${count} allowed paths`]);
+  fixture.headCommit = await runGit(fixture.repository, ["rev-parse", "HEAD"]);
+  await updateManifest(fixture, (manifest) => {
+    manifest.headCommit = fixture.headCommit;
+  });
+}
+
 async function updateManifestArtifact(fixture, id, update) {
   await updateManifest(fixture, async (manifest) => {
     const artifact = manifest.artifacts.find((entry) => entry.id === id);
@@ -435,6 +513,136 @@ test("personal commit-to-commit delivery passes through the CLI", async () => {
     stdout: "PASS\n",
     stderr: "",
   });
+});
+
+test("bundled GitHub Action mirrors the canonical PASS result in isolation", async () => {
+  const fixture = await createPersonalFixture();
+  const before = {
+    repository: await hashTree(fixture.repository),
+    buildPack: await hashTree(fixture.buildPackDirectory),
+    evidence: await hashTree(fixture.evidenceDirectory),
+    head: await runGit(fixture.repository, ["rev-parse", "HEAD"]),
+  };
+  const expected = await executeVerification({
+    buildPackDirectory: fixture.buildPackDirectory,
+    repository: fixture.repository,
+    baseRef: fixture.baseCommit,
+    headRef: fixture.headCommit,
+    evidenceDirectory: fixture.evidenceDirectory,
+  });
+
+  const action = await runBundledAction(fixture);
+
+  assert.equal(action.exitCode, expected.verifyResult.exitCode, action.stderr);
+  assert.equal(action.outputs.status, expected.verifyResult.status);
+  assert.equal(
+    action.outputs["safe-build-exit-code"],
+    String(expected.verifyResult.exitCode),
+  );
+  assert.deepEqual(
+    JSON.parse(action.outputs["result-json"]),
+    expected.verifyResult,
+  );
+  assert.deepEqual(JSON.parse(action.outputs["trace-json"]), expected.trace);
+  assert.deepEqual(
+    {
+      repository: await hashTree(fixture.repository),
+      buildPack: await hashTree(fixture.buildPackDirectory),
+      evidence: await hashTree(fixture.evidenceDirectory),
+      head: await runGit(fixture.repository, ["rev-parse", "HEAD"]),
+    },
+    before,
+  );
+});
+
+test("GitHub Action metadata exposes only the bounded M4 contract", async () => {
+  const metadata = parse(await readFile(actionMetadataPath, "utf8"));
+
+  assert.deepEqual(Object.keys(metadata.inputs), [
+    "build-pack",
+    "repository",
+    "base",
+    "head",
+    "evidence",
+  ]);
+  assert.ok(
+    Object.values(metadata.inputs).every((input) => input.required === true),
+  );
+  assert.deepEqual(Object.keys(metadata.outputs), [
+    "status",
+    "safe-build-exit-code",
+    "result-json",
+    "trace-json",
+  ]);
+  assert.deepEqual(metadata.runs, {
+    using: "node24",
+    main: "action-dist/index.js",
+  });
+});
+
+test("M4 pull request workflow is read-only and pins every external Action", async () => {
+  const workflowText = await readFile(actionWorkflowPath, "utf8");
+  const workflow = parse(workflowText);
+
+  assert.deepEqual(workflow.on, { pull_request: null });
+  assert.deepEqual(workflow.permissions, { contents: "read" });
+  assert.equal(workflow.jobs["m4-action-smoke"]["runs-on"], "ubuntu-latest");
+  assert.doesNotMatch(workflowText, /pull_request_target/u);
+  assert.doesNotMatch(workflowText, /continue-on-error/u);
+  assert.doesNotMatch(workflowText, /secrets\./u);
+  const externalUses = [...workflowText.matchAll(/uses:\s+([^\s#]+)/gu)]
+    .map((match) => match[1])
+    .filter((value) => value !== "./");
+  assert.ok(externalUses.length > 0);
+  assert.ok(
+    externalUses.every((value) => /@[0-9a-f]{40}$/u.test(value)),
+    externalUses.join("\n"),
+  );
+  assert.match(
+    workflowText,
+    /ref:\s+\$\{\{ github\.event\.pull_request\.head\.sha \}\}/u,
+  );
+  assert.match(workflowText, /fetch-depth:\s+0/u);
+  assert.match(workflowText, /persist-credentials:\s+false/u);
+});
+
+test("bundled GitHub Action fails closed before verification on an empty input", async () => {
+  const fixture = await createPersonalFixture();
+
+  const action = await runBundledAction(fixture, {
+    buildPackDirectory: "",
+  });
+
+  assert.equal(action.exitCode, 2, action.stderr);
+  assert.deepEqual(action.outputs, {});
+  assert.match(action.stdout, /SAFE_BUILD_ACTION_FAILED/);
+  assert.equal((action.stdout.match(/^::error /gmu) ?? []).length, 1);
+  assert.doesNotMatch(action.stdout, /"trace"/);
+});
+
+test("bundled GitHub Action fails closed before partial oversized outputs", async () => {
+  const fixture = await createPersonalFixture();
+  await addManyAllowedPaths(fixture, 1900);
+  const execution = await executeVerification({
+    buildPackDirectory: fixture.buildPackDirectory,
+    repository: fixture.repository,
+    baseRef: fixture.baseCommit,
+    headRef: fixture.headCommit,
+    evidenceDirectory: fixture.evidenceDirectory,
+  });
+  const projectedJsonBytes = Buffer.byteLength(
+    JSON.stringify(execution.verifyResult) + JSON.stringify(execution.trace),
+    "utf16le",
+  );
+  assert.equal(execution.verifyResult.status, "PASS");
+  assert.ok(projectedJsonBytes > 512 * 1024, String(projectedJsonBytes));
+
+  const action = await runBundledAction(fixture);
+
+  assert.equal(action.exitCode, 2, action.stderr);
+  assert.deepEqual(action.outputs, {});
+  assert.match(action.stdout, /SAFE_BUILD_ACTION_FAILED/);
+  assert.equal((action.stdout.match(/^::error /gmu) ?? []).length, 1);
 });
 
 test("controlled delivery passes with isolation and human acceptance", async () => {
@@ -503,6 +711,41 @@ test("a failed test receipt fails", async () => {
   const result = await runVerify(fixture);
 
   assertCategory(result, "FAIL", 1, "ARTIFACT_STATUS_FAILED");
+});
+
+test("bundled GitHub Action preserves FAIL and emits one fixed annotation", async () => {
+  const fixture = await createPersonalFixture();
+  await updateManifestArtifact(
+    fixture,
+    "deterministic-test-results",
+    (artifact) => {
+      artifact.status = "failed";
+    },
+  );
+  const expected = await executeVerification({
+    buildPackDirectory: fixture.buildPackDirectory,
+    repository: fixture.repository,
+    baseRef: fixture.baseCommit,
+    headRef: fixture.headCommit,
+    evidenceDirectory: fixture.evidenceDirectory,
+  });
+
+  const action = await runBundledAction(fixture);
+
+  assert.equal(action.exitCode, 1, action.stderr);
+  assert.equal(action.outputs.status, "FAIL");
+  assert.equal(action.outputs["safe-build-exit-code"], "1");
+  assert.deepEqual(
+    JSON.parse(action.outputs["result-json"]),
+    expected.verifyResult,
+  );
+  assert.deepEqual(JSON.parse(action.outputs["trace-json"]), expected.trace);
+  const annotationLines = action.stdout
+    .split(/\r?\n/u)
+    .filter((line) => line.startsWith("::error "));
+  assert.equal(annotationLines.length, 1);
+  assert.match(action.stdout, /canonical exit code 1/);
+  assert.doesNotMatch(annotationLines[0], /ARTIFACT_STATUS_FAILED/);
 });
 
 test("a failed build receipt fails", async () => {
@@ -644,6 +887,36 @@ test("an unknown required status blocks", async () => {
   );
 });
 
+test("bundled GitHub Action preserves BLOCKED as exit 3 failure", async () => {
+  const fixture = await createPersonalFixture();
+  await updateManifestArtifact(
+    fixture,
+    "deterministic-test-results",
+    (artifact) => {
+      artifact.status = "unknown";
+    },
+  );
+  const expected = await executeVerification({
+    buildPackDirectory: fixture.buildPackDirectory,
+    repository: fixture.repository,
+    baseRef: fixture.baseCommit,
+    headRef: fixture.headCommit,
+    evidenceDirectory: fixture.evidenceDirectory,
+  });
+
+  const action = await runBundledAction(fixture);
+
+  assert.equal(action.exitCode, 3, action.stderr);
+  assert.equal(action.outputs.status, "BLOCKED");
+  assert.equal(action.outputs["safe-build-exit-code"], "3");
+  assert.deepEqual(
+    JSON.parse(action.outputs["result-json"]),
+    expected.verifyResult,
+  );
+  assert.deepEqual(JSON.parse(action.outputs["trace-json"]), expected.trace);
+  assert.match(action.stdout, /canonical exit code 3/);
+});
+
 test("an unknown optional status does not block", async () => {
   const fixture = await createPersonalFixture();
   await addContractArtifact(fixture, {
@@ -664,6 +937,31 @@ test("a missing Git ref is an operational error", async () => {
   const result = await runVerify(fixture, { headCommit: "missing-ref" });
 
   assertCategory(result, "OPERATIONAL_ERROR", 2, "GIT_REF_NOT_COMMIT");
+});
+
+test("bundled GitHub Action preserves OPERATIONAL_ERROR as exit 2 failure", async () => {
+  const fixture = await createPersonalFixture();
+  const expected = await executeVerification({
+    buildPackDirectory: fixture.buildPackDirectory,
+    repository: fixture.repository,
+    baseRef: fixture.baseCommit,
+    headRef: "missing-ref",
+    evidenceDirectory: fixture.evidenceDirectory,
+  });
+
+  const action = await runBundledAction(fixture, {
+    headCommit: "missing-ref",
+  });
+
+  assert.equal(action.exitCode, 2, action.stderr);
+  assert.equal(action.outputs.status, "OPERATIONAL_ERROR");
+  assert.equal(action.outputs["safe-build-exit-code"], "2");
+  assert.deepEqual(
+    JSON.parse(action.outputs["result-json"]),
+    expected.verifyResult,
+  );
+  assert.deepEqual(JSON.parse(action.outputs["trace-json"]), expected.trace);
+  assert.match(action.stdout, /canonical exit code 2/);
 });
 
 test("a ref resolving to a non-commit is an operational error", async () => {

@@ -4,9 +4,9 @@
 
 ## Current Milestone
 
-- **Current milestone**：M4 — GitHub Action
-- **Previous milestone**：M3 — `safe-build report`
-- **M3 status**：CLOSED
+- **Current milestone**：M5 — Public Release
+- **Previous milestone**：M4 — GitHub Action
+- **M4 status**：CLOSED
 
 ## Repository
 
@@ -16,6 +16,7 @@
 - Remote branch：`origin/main`
 - M2 closing commit：`0356bad2c441be923ef62cc9287ce20caf175e5f`
 - M3 contract / execution / report core / report command commits：`e767264`、`34fade2`、`c33840d`、`8615540`
+- M4 contract / Action / workflow / cross-platform fix / green restore commits：`7fce5d3`、`2b3a8e7`、`cb3ac25`、`6f62f78`、`2963a41`
 
 ## M2 Closing Evidence
 
@@ -43,6 +44,20 @@ M3 在 Windows 本機完成以下關閉驗證：
 - result coverage：PASS / FAIL / BLOCKED / verifier OPERATIONAL_ERROR 均成功產生完整 bundle，command exit 精確鏡射原始 `VerifyResult`
 - report-generation failure：`REPORT_GENERATION_FAILED`、exit 2、既有 output 不覆寫、沒有 partial final directory
 - input integrity：report 前後 repository、Build Pack 與 Evidence content hashes 不變
+
+## M4 Closing Evidence
+
+M4 在 Windows 本機與 GitHub-hosted Ubuntu runner 完成以下關閉驗證：
+
+- local full suite：110 tests、108 pass、0 fail、2 skipped（既有 Windows 平台限制 fixtures）、0 todo
+- Action focused tests：PASS / FAIL / OPERATIONAL_ERROR / BLOCKED、empty-input fail-closed、metadata contract 與 repo 外 isolated bundle 全部通過
+- runtime packaging：tracked Node 24 bundle 內含固定 dependencies 與五份 schemas；consumer runtime 不執行 install、build 或 registry access
+- bundle freshness reverse check：故意改 source 後 freshness exit 1；還原重建後 exit 0
+- first cross-platform gate：GitHub run `33224643843` 抓到 Windows／Ubuntu schema line-ending asset drift；修正 action-only LF normalization 後 bundle gate 通過
+- deliberate GitHub red：commit `6f62f78`、run `33224780094`；Action 讀到被竄改的 synthetic artifact，canonical `ARTIFACT_HASH_MISMATCH`、FAIL／1、job failure
+- restored GitHub green：commit `2963a41`、run `33224845542`；同一 PR 移除 canary 後 source gates、bundle freshness、Action 與 PASS output assertions 全部 success
+- workflow boundary：`pull_request`、GitHub-hosted runner、`permissions: contents: read`、no secrets、checkout 不保存 credentials、external Actions pin full SHA
+- input integrity：Action 前後 repository、Build Pack、Evidence 與 HEAD hashes / refs 不變
 
 ## Implemented Product Capabilities
 
@@ -86,6 +101,18 @@ M3 在 Windows 本機完成以下關閉驗證：
 - final output 必須不存在；既有 file、directory、symlink 或 junction 不覆寫
 - 成功發布時 exit 鏡射 PASS 0 / FAIL 1 / OPERATIONAL_ERROR 2 / BLOCKED 3
 - 產報失敗時使用獨立 `REPORT_GENERATION_FAILED` diagnostic 與 exit 2，不建立第三個 verdict
+
+### M4 — GitHub Action
+
+Repository root 的 `action.yml` 已實作：
+
+- 恰好一次 `executeVerification`；不先重跑 validate、不重作 path grammar 或 verdict priority
+- required inputs：Build Pack、repository、明確 base/head OID、既有 Evidence directory
+- outputs：canonical status、exit code、ordered result JSON 與 trace JSON
+- PASS 0 為 success；FAIL 1 / OPERATIONAL_ERROR 2 / BLOCKED 3 保留原 exit 並成為 failure
+- fixed safe annotation；不把 untrusted issue text 拼入 workflow command
+- prebuilt isolated bundle；runtime 不依賴 consumer `node_modules` 或 npm registry
+- minimal read-only PR smoke 與真實 red → green receipt
 
 Exit codes：
 
@@ -177,15 +204,17 @@ ChatGPT
 - Reviewer 自述「已讀 repo」不是 grounding 證據；finding 的關鍵 repo citation 必須能由 deterministic evidence 對齊。
 - M3 原子發布保證是「final 目錄不存在或完整」；它不是斷電安全的 filesystem transaction，也不承諾 network filesystem 或跨 volume 行為。
 - M3 若在 staging 寫入或 rename 中途失敗，未發布的唯一 staging 目錄可能保留作為 failure evidence；目前不自動刪除、不重試，也不阻止之後以新的唯一 staging 再次執行。
+- M4 Action PASS 仍受 D009 信任邊界限制：不證明 Evidence producer、測試執行或 approver 身分；hostile-PR gate 必須 pin Action full SHA 並使用 trusted frozen Build Pack。
+- Private repository 目前方案不提供 ruleset / required status check；M4 已證明非 PASS check 會失敗，但尚不能宣稱 failure 一定阻止 Merge。M5 公開化後再建立 enforcement receipt。
 
 ## Next
 
-M4 是產品主線；automation 不是新的 Milestone。
+M5 是產品主線；automation 不是新的 Milestone。
 
 下一步：
 
-1. 依 `docs/ROADMAP.md` 定義 M4 的最小 GitHub Action slice，直接重用目前 validate／verify 語意，不建立第二套判定。
-2. M4 開工前先確認權限最小化、相同 fixture 的本機／Action 結果一致性，以及失敗能阻止錯誤綠燈的驗收方法。
-3. 對 multi-model review orchestration 保持 Reuse-First；在有比較結論前，不再擴充 43124 async prototype。
-4. 保留已驗證的 `43123` Streamable HTTP read-only / Bootstrap path，但不得讓 automation 工作阻塞 M4。
-5. 若 M4 需要重大產品設計變更，先更新 `docs/DECISIONS.md`；不要因 review tooling 需求改寫產品邊界。
+1. 依 `docs/ROADMAP.md` 定義 M5 Public Release 的 bounded checklist：公開內容掃描、license、version tag、fresh-environment usage 與 minimal example。
+2. Repo visibility 從 private 改為 public 是 M5 的人工決策 Gate；在 Feyker 明確確認前不改 visibility、不發布 tag。
+3. M5 公開後再把 `Safe Build M4` 設為 required status check，取得「failure 阻止 Merge」的 enforcement receipt；不把此 repo-setting 邊界改寫成 Action 能力。
+4. 對 multi-model review orchestration 保持 Reuse-First；在有比較結論前，不再擴充 43124 async prototype。
+5. 保留已驗證的 `43123` Streamable HTTP read-only / Bootstrap path，但不得讓 automation 工作阻塞 M5。

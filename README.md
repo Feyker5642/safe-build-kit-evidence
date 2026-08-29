@@ -33,10 +33,10 @@ Safe Build Kit 不執行 Agent，不提供模型，不提供 Sandbox，不管理
 - 用 Safe Build Compiler Skill 把模糊需求整理成 Build Pack。
 - 支援 `personal` 與 `controlled` 兩種 Profile。
 - 以小型 JSON Schema 定義四份契約格式。
-- M1 提供確定性的 validate；M2 提供 Commit 對 Commit 的唯讀 verify；M3 把同一次 verify execution 投影成機器可讀 JSON 與離線 HTML。
+- M1 提供確定性的 validate；M2 提供 Commit 對 Commit的唯讀 verify；M3 把同一次 verify execution 投影成機器可讀 JSON 與離線 HTML；M4 把同一 execution 放進唯讀 GitHub pull request check。
 - 以清楚的 PASS、FAIL、BLOCKED、OPERATIONAL_ERROR 語意呈現結果。
 
-M0 已凍結文件、Schema、模板與 Synthetic Example；M1 已實作 `safe-build validate`；M2 已實作 `safe-build verify`；M3 已實作 `safe-build report`。
+M0 已凍結文件、Schema、模板與 Synthetic Example；M1 已實作 `safe-build validate`；M2 已實作 `safe-build verify`；M3 已實作 `safe-build report`；M4 已實作 bundled GitHub Action 並完成真實 PR red → green receipt。
 
 ## M1 使用方式
 
@@ -93,6 +93,46 @@ node .\dist\cli.js report .\.safe-build `
 
 只要兩檔成功發布，command exit code 就直接沿用同一個 `VerifyResult` 的 `0/1/2/3`。產報本身失敗時不改寫 verifier result、不覆寫既有輸出，stderr 輸出 `REPORT_GENERATION_FAILED` 並回傳 exit code 2。這和「verifier 本身判定 `OPERATIONAL_ERROR`，但報告成功產生」是兩種不同情況。
 
+## M4 GitHub Action 使用方式
+
+`action.yml` 把同一個 `executeVerification` 投影成 GitHub check；Action runtime 使用已提交的 bundle，不在 consumer 的 PR 執行期間安裝 npm dependencies、建置 Safe Build 或連接 registry。
+
+Required inputs 與 `verify` CLI 一對一：
+
+- `build-pack`：已凍結且來源可信的 Build Pack 目錄。
+- `repository`：同時包含 base / head commit objects 的 Git repository。
+- `base`、`head`：明確 commit OID；PR 使用 event payload 的 `base.sha` / `head.sha`，不使用 synthetic merge commit。
+- `evidence`：由 consumer 的既有 CI 事先產生的 Evidence Package。
+
+最小呼叫：
+
+```yaml
+permissions:
+  contents: read
+
+steps:
+  - name: Checkout pull request head and both commit objects
+    uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+    with:
+      ref: ${{ github.event.pull_request.head.sha }}
+      fetch-depth: 0
+      persist-credentials: false
+
+  # Consumer 必須在這之前建立 Evidence Package；Safe Build 不代跑 tests / build。
+  - name: Verify frozen contract and existing evidence
+    uses: Feyker5642/safe-build-kit@<pin-the-full-action-commit-sha>
+    with:
+      build-pack: ${{ runner.temp }}/trusted-build-pack
+      repository: ${{ github.workspace }}
+      base: ${{ github.event.pull_request.base.sha }}
+      head: ${{ github.event.pull_request.head.sha }}
+      evidence: ${{ runner.temp }}/evidence
+```
+
+若 PR 作者可以同時修改 Action code 或 Build Pack，內部一致的惡意輸入仍可能得到誠實但無法信任的 PASS。正式 gate 應 pin Action 的 full commit SHA，並從 base commit 或另一個受保護來源 materialize frozen Build Pack；本 repo 的 [M4 smoke workflow](.github/workflows/m4-action-smoke.yml) 使用 `uses: ./`，只證明無 secrets 的 integration mechanics。
+
+Outputs 在合計不超過 512 KiB UTF-16 safety budget 時，保留 canonical `status`、`safe-build-exit-code`、`result-json` 與 `trace-json`；超限時不發布 partial JSON，而以固定 infrastructure error 與 exit `2` fail closed。一般 PASS `0` 讓 check 綠燈；FAIL `1`、OPERATIONAL_ERROR `2`、BLOCKED `3` 保留原 exit 並讓 check 失敗。只有 repository 另外把該 check 設為 required status check，才能進一步阻止 Merge；Action 本身不修改 branch protection。
+
 ## V0.1 不做什麼
 
 - 不提供 Agent Runtime、Agent Loop 或多 Agent Orchestration。
@@ -111,8 +151,9 @@ node .\dist\cli.js report .\.safe-build `
 - `src/`：M1 validate、M2 verify 與 M3 report 的確定性 CLI 邏輯。
 - `tests/`：validate／verify／report 的有效、無效與安全邊界測試。
 - `scripts/`：建置時複製固定 Schema 的必要腳本。
-- `tasks/001-foundation.md`：M0 工作範圍與驗收狀態。
+- `action.yml`、`action-dist/`：M4 Action contract 與不需 runtime install 的預建 bundle。
+- `tasks/001-foundation.md`、`tasks/004-github-action.md`：M0 與 M4 工作範圍及驗收狀態。
 
 ## 專案狀態
 
-M0 Foundation Commit：`35e0d67`。M1 validate 基準 Commit：`e53710c`。M2 closing Commit：`0356bad`。M3 單次 execution／machine core／report command 的實作 Commits：`34fade2`、`c33840d`、`8615540`。Repository 已有 private GitHub Remote。
+M0 Foundation Commit：`35e0d67`。M1 validate 基準 Commit：`e53710c`。M2 closing Commit：`0356bad`。M3 單次 execution／machine core／report command 的實作 Commits：`34fade2`、`c33840d`、`8615540`。M4 contract／Action／workflow／cross-platform fix／green restore Commits：`7fce5d3`、`2b3a8e7`、`cb3ac25`、`6f62f78`、`2963a41`。Repository 已有 private GitHub Remote；目前產品主線是 M5 Public Release。
