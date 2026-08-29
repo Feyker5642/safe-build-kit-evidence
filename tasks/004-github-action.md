@@ -60,7 +60,7 @@
 ## Guidance
 
 - 採標準 JavaScript Action（Node 24）與 `@vercel/ncc` bundle；不要建立 Docker Action、service、cache 或發布 pipeline。
-- Action 輸出至少包含 `status`、`safe-build-exit-code`、canonical `result-json` 與 `trace-json`。
+- 整組投影不超過 512 KiB UTF-16 safety budget 時，Action outputs 完整包含 `status`、`safe-build-exit-code`、canonical `result-json` 與 `trace-json`；超限時四個都不發布。
 - M4 live receipt 只需 Ubuntu GitHub-hosted runner；Windows 已由本機同 fixture parity 覆蓋，不宣稱其他 runner。
 - Source CI 可以 `npm ci`、build 與驗 bundle freshness；consumer Action runtime 不可以。
 

@@ -20,9 +20,9 @@ inputs:
 
 outputs:
   status:
-    description: Canonical PASS, FAIL, OPERATIONAL_ERROR, or BLOCKED status.
+    description: Canonical PASS, FAIL, OPERATIONAL_ERROR, or BLOCKED status when all Action outputs fit the 512 KiB UTF-16 safety budget.
   safe-build-exit-code:
-    description: Canonical Safe Build exit code 0, 1, 2, or 3.
+    description: Canonical Safe Build exit code 0, 1, 2, or 3 when all Action outputs fit the 512 KiB UTF-16 safety budget.
   result-json:
     description: Canonical ordered VerifyResult JSON when all Action outputs fit the 512 KiB UTF-16 safety budget.
   trace-json:
