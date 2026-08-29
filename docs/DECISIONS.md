@@ -102,3 +102,12 @@
 - **Enforcement boundary**：Action 能證明非 PASS check 不是綠燈；只有 repository 另行把該唯一 check 設為 required status check，才能宣稱 failure 阻止 Merge。M4 不自行修改 branch protection、ruleset、billing 或 repository visibility。
 - **Tradeoff**：tracked bundle 增加 repository 體積與 freshness gate；換取 consumer runtime 不依賴 npm registry，並把供應鏈變更集中在 source build / review。GitHub check UI 仍把四態壓成 success / failure；正常 bounded execution 的完整四態保留在 outputs 與 canonical result，超限則明確成為 Action infrastructure failure。
 - **Revisit trigger**：只有當公開使用證明 bundle 體積、啟動時間、Node runtime、annotation 數量或 Action distribution 無法由此薄 adapter 合理承接時，才評估不同 packaging；Evidence provenance、身份驗證、merge queue 或 hosted verification 必須另立信任模型與里程碑，不得偷偷擴進 M4。
+
+## D014 — M5 分成 private release candidate 與 public human gate
+
+- **Decision**：M5 先在 private repository 內完成內容掃描、license 相容性、source-checkout 文件、三命令 release example、fresh-environment gate 與獨立 review；只有 private RC 全綠後，才把 license、public route、visibility、exact tag、GitHub Release 與 required-check enforcement 作為一次明確的人類決策執行。
+- **Reason**：repository visibility 可再改回 private，但公開內容、外部 clone 與 public fork 無法收回。現有 38 個 commit 會公開一個非 noreply Gmail，repo 也含私人工作台 automation 歷史；先完成可逆 RC 能讓 Feyker 看見精確公開面，再選擇接受既有 history 或建立乾淨 public repo。
+- **Distribution boundary**：V0.1 是 GitHub source / Action release，保留 package `"private": true`，不發布 npm、Marketplace、binary 或自建 release automation。README 只承諾 Node 24 LTS 的 source checkout 與 full-SHA Action pinning。
+- **Enforcement boundary**：Public release 後的 branch ruleset / required status check 是 repository 設定，必須以真實 FAIL blocked → PASS mergeable receipt 證明；不得把它描述成 Action 自身能力。
+- **Tradeoff**：M5 多一個 private checkpoint，也可能選擇保留 private evidence repo 與乾淨 public product repo 兩個 provenance 角色；換取的是不以不可回收的公開變更作測試，也不為了清理外觀 rewrite 已驗證 history。
+- **Revisit trigger**：只有當 private RC gates 全綠且 Feyker 已選定 license 與公開路線，才進入 M5B；若未來有真實 npm distribution 需求，另立 packaging / registry trust 任務。

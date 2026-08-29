@@ -1,0 +1,164 @@
+# Task 005 — M5 Public Release
+
+## Status
+
+`PREFLIGHT`
+
+## Mode
+
+`M5A_PRIVATE_RELEASE_CANDIDATE`
+
+## Goal
+
+先在 private 邊界內，把目前 M0–M4 產物整理成可公開的 Safe Build Kit `v0.1.0` GitHub source release candidate，並證明一個全新環境能依文件完成 validate、verify 與 report。M5A 全綠後，才把 license、公開路線、visibility、tag、Release 與 required-check enforcement 收斂成一次人工 Gate。
+
+## Baseline
+
+- Source commit：`f537a808375d318bf3b9d2ef84060f1fa4a8f3a5`
+- Local branch：`codex/m5-public-release`
+- Repository：`Feyker5642/safe-build-kit`，目前 `PRIVATE`
+- Tags / GitHub Releases：零
+- Package version：`0.1.0`
+- Package distribution：`"private": true`；M5 V0.1 不發布 npm package
+- Existing full gate：111 tests、109 pass、0 fail、2 個既有 Windows skips、0 todo
+- Project license：缺少頂層 `LICENSE`；GitHub `licenseInfo=null`
+
+## Public-Surface Preflight
+
+已完成的 read-only audit：
+
+- 官方 Gitleaks `v8.30.1` Windows x64 archive SHA-256 與 GitHub release digest `d29144deff3a68aa93ced33dddf84b7fdc26070add4aa0f4513094c8332afc4e` 一致。
+- tracked tree：0 secret findings。
+- 所有 reachable Git history（38 commits）：0 secret findings。
+- 8 份 GitHub Actions logs：0 secret findings；Actions artifacts：0。
+- PR #1 body、1 comment、1 review：未命中 credential、private-key、Windows user path、local username 或 personal-email pattern。
+- 所有歷史 commits 使用同一個非 GitHub-noreply Gmail 地址；若公開既有 repository，該 email 會隨 38 commits 永久公開。
+- HEAD 與歷史未發現 `C:\Users\...`、本機 account name、AppData、`.codex` 或 `.claude` path。
+- 現有 tree 仍含私人工作台脈絡：`docs/AUTOMATION.md`、`docs/BOOTSTRAP.md`、`docs/PROJECT-STATE.md` 後半與 D010／D011。內容沒有 credential，但會公開 Local MCP ports、工具路線與實驗紀錄。
+- Dependencies audit：0 vulnerabilities；dependency licenses 為 MIT、BSD-3-Clause、Apache-2.0、ISC。
+
+## Public Route Gate
+
+公開前必須由 Feyker 在以下路線中裁定：
+
+1. `EXISTING_REPO_PUBLIC`：接受既有 commit Gmail 與完整 automation/history 公開，直接把現有 repo 改 public。
+2. `CLEAN_PUBLIC_REPO`（推薦）：現有 repo 保持 private 作完整施工與 evidence authority；從驗證過的 RC tree 選取產品檔案，建立單一初始 commit、GitHub noreply author 的乾淨 public repo。
+3. `NO_PUBLIC_RELEASE`：完成 private RC，但不公開。
+
+將 public 再改回 private 不是 rollback：外界 clone 與 public forks 無法收回。未取得 Gate 前，不改 visibility、不建立或重新命名 remote repo、不建立 tag／Release、不刪除或改寫歷史。
+
+## License Gate
+
+- License 是法律授權，不由 Agent 默猜。
+- 推薦 `MIT`，copyright holder 建議使用公開身分 `Feyker5642`；必須由 Feyker 確認後才建立 `LICENSE`。
+- `LICENSE`、`package.json` license metadata 與 README 必須完全一致。
+
+## Write Allowlist — M5A
+
+只允許新增或修改：
+
+- `tasks/005-public-release.md`
+- `tasks/001-foundation.md`
+- `docs/DECISIONS.md`
+- `docs/PROJECT-STATE.md`
+- `README.md`
+- `package.json`
+- `package-lock.json`
+- `LICENSE`（只有 License Gate 通過後）
+- `scripts/run-release-example.mjs`
+- `tests/release.test.mjs`
+
+其他路徑全部唯讀。若 public audit 證明另一個路徑必須修改，先更新本 packet，不自行擴大白名單。
+
+## External-State Allowlist — M5B Only
+
+只有 Public Route Gate 與 License Gate 均通過，且 M5A acceptance 全綠後，才允許精確執行選定路線需要的：
+
+- repository visibility 或新 public repository 建立／命名
+- public repository description 與 homepage metadata
+- `main` branch ruleset / required `Safe Build M4` status check
+- external-fork workflow approval policy
+- annotated tag `v0.1.0`
+- GitHub Release `v0.1.0`
+
+不在此白名單的 GitHub 設定保持不動。
+
+## Law
+
+- M5 不改 `src/**`、`schemas/**`、`action.yml`、`action-dist/**` 的產品語意；若 release gate 需要核心修改，停止並另立任務。
+- M5 V0.1 是 GitHub source / Action release；保留 `"private": true`，不發布 npm、Marketplace、binary、SBOM 或自建 attestation。
+- Public prerequisite 使用 Node 24 LTS；目前 package 的 `>=20` 包含已 EOL 的 Node 20，M5A 必須把聲稱與實證對齊。
+- Release example 重用既有 synthetic Build Pack / Evidence 機制，恰好實跑 validate、verify、report；不得建立第二套 verdict 或假裝 Evidence producer 可信。
+- README 的 Action consumer 仍須 pin full commit SHA；版本 tag 只作版本識別，不升格為 hostile-PR trust guarantee。
+- `v0.1.0` 必須指向實際通過 M5 gates 的 exact commit；不得事後移動 tag。
+- Required status check 是 repository enforcement，不得改寫成 Action 自己提供的能力。
+- 若任何 reachable history 或 GitHub metadata 含秘密，先停止；不先刪除、改寫 history、force push、刪 branch/run/artifact 或假裝只修 HEAD 就安全。
+- 不刪除任何檔案或資料夾；若選定 existing-repo route 且需移除私人工作台文件，先取得 Feyker 的精確刪除／封存裁定。
+
+## Guidance
+
+- M5A 使用現有 `create-action-smoke-fixture.mjs` 的 synthetic contract / Evidence，新增一個使用者可直接執行的 release example runner；不複製 fixtures。
+- README 只承諾 source checkout：取得 repo、`npm ci`、validate / verify / report quick start、PASS 邊界與 Action pinning。
+- Node support 先收斂到已驗證的 Node 24 LTS；若未來有真實 Node 22 使用需求，再用同一 gate 擴大支援。
+- Public release 使用 annotated tag + verified draft GitHub Release；GitHub 自動 source archives 已足夠，不另造 asset。
+- 公開後使用 ruleset 要求 PR、唯一 `Safe Build M4` status check、禁止 force push 與 deletion；實際 red → blocked → green receipt 才能宣稱阻止 Merge。
+
+## Decisions Made Without Another Prompt
+
+- Phase split：先 M5A private RC，再一次 human public Gate。猜錯成本是多一個文件 checkpoint；好處是公開前仍完全可逆。
+- Distribution：GitHub source / Action only，不做 npm。猜錯成本是未提供 `npm install`；避免憑證、名稱 ownership、prepack 與供應鏈範圍擴張。
+- Runtime：Node 24 LTS。依 [Node.js 官方 release table](https://nodejs.org/en/about/previous-releases)，Node 20 已 EOL，Node 24 是 LTS；猜錯成本是先不支援較舊 Node。
+- Preferred public route：clean public repo。猜錯成本是保留兩個 repo 的 provenance link；換取不公開 Gmail 與私人工作台歷史，也不必 rewrite 既有 evidence history。
+
+## Acceptance Gates — M5A Private RC
+
+- Public-surface receipt 涵蓋 tracked tree、全部 reachable history、commit identity、PR/comments/reviews、Actions logs 與 artifacts。
+- Dependency vulnerability audit 0；license inventory 已完成且與 Feyker 選定的 project license 相容。
+- README 明列 Node 24 LTS、source checkout 安裝、三命令 quick start、synthetic Evidence 與 PASS 不證明事項。
+- Release example 一個命令依序實跑 validate、verify、report，並確認 `report.json` / `report.html` 存在。
+- Deliberate artifact tamper 使 verify 精確 exit `1`；還原後同一流程 PASS `0`。
+- `tasks/001-foundation.md`、README、PROJECT-STATE 的 status、test counts、M4 commits 與 M5 stage 一致。
+- `npm ci`、`npm audit`、完整 tests、bundle freshness、`git diff --check` 全綠；不得降低 111-test baseline 或增加 skips/todo。
+- 從 private remote 的全新 clone 可依 README 完整重跑；source worktree 保持 clean。
+- 獨立 reviewer 檢查 public file set、release instructions、license consistency 與不誇大的 trust boundary。
+- M5A 關閉時 live repo 仍須為 private、零 tag、零 Release。
+
+## Acceptance Gates — M5B Public Release
+
+- GitHub API 顯示選定 public repository 為 `PUBLIC`。
+- 未登入條件下可由 HTTPS clone；不得用現有 authenticated checkout 冒充 anonymous access。
+- 匿名 clone exact `v0.1.0` 後，依 README 完成 validate、verify、report。
+- Annotated `v0.1.0` 指向已驗 RC commit；GitHub Release 公開可讀，使用 `--verify-tag` 建立。
+- Public repository secret scanning 已啟用，0 open alerts。
+- `main` ruleset 要求唯一 `Safe Build M4` check；failure 真實 blocked，還原 PASS 後才 mergeable。
+- Public URL、release archive 與 README 所列 Action full SHA 可由未登入 client 讀取。
+
+## Anti-gaming
+
+- 不得只掃 HEAD、忽略 remote branch、PR、comment、review、Actions log 或 commit author metadata。
+- 不得用登入中的本機 checkout 冒充 anonymous clone。
+- 不得刪除、skip、todo、放寬 assertion、降低 test floor、修改 detector threshold 或用 `|| true` 吞失敗。
+- 不得用預先產生的 report 冒充 release example 現場執行。
+- 不得把 synthetic artifact 的 `status: passed` 描述成真實測試證據。
+- 不得用 Action 變紅代替 required rule 確實阻擋 Merge。
+- 不得先公開再等 GitHub secret scanning。
+- 不得在 release 後移動既有 tag。
+
+## Non-goals
+
+- npm package、GitHub Marketplace、binary installer、container image、hosted service。
+- 新 verifier 語意、新 Evidence provenance、身份驗證、Agent runtime 或 Web Platform。
+- M6、automation prototype、multi-model orchestration 或私人工作台重構。
+- Git history rewrite、force push、branch/run/artifact cleanup。
+
+## Stop Conditions
+
+- Public Route Gate 或 License Gate 尚未裁定，而下一步會改外部狀態或寫入 license。
+- 任一 secret / private-data finding 未獲處理，或 Feyker 不接受 commit Gmail／automation history 公開。
+- 修復需要刪除、history rewrite、force push、credential rotation 或 billing。
+- Fresh-environment三命令、exact-tag anonymous clone 或 required-check enforcement 無法證明。
+- M5 需要修改核心 verifier／Action semantics。
+
+## Exit
+
+M5A 尚未關閉。當所有 private gates 通過後，將本節更新為完整 receipts，並停在一次明確的 Public Route + License Gate。
