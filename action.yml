@@ -24,9 +24,9 @@ outputs:
   safe-build-exit-code:
     description: Canonical Safe Build exit code 0, 1, 2, or 3.
   result-json:
-    description: Canonical ordered VerifyResult JSON.
+    description: Canonical ordered VerifyResult JSON when all Action outputs fit the 512 KiB UTF-16 safety budget.
   trace-json:
-    description: Verification trace JSON with resolved commit OIDs.
+    description: Verification trace JSON with resolved commit OIDs when all Action outputs fit the 512 KiB UTF-16 safety budget.
 
 runs:
   using: node24

@@ -53,6 +53,7 @@
 - Workflow 只使用 `pull_request`、GitHub-hosted runner 與 `permissions: contents: read`；不得使用 `pull_request_target`、secrets、write token 或 self-hosted runner。
 - 第三方 Actions 必須 pin 到 full commit SHA；checkout 必須 `persist-credentials: false` 並讓明確 base/head OID 可解析。
 - Annotation 只是固定的畫面投影；不可把 issue / stderr 原字串拼成 raw workflow command。
+- 四個 outputs 的完整投影合計不得超過 512 KiB UTF-16 safety budget；超限時不得發布 partial outputs，必須以固定 infrastructure diagnostic fail closed、exit `2`。
 - `uses: ./` 只算本 repo 的無 secrets integration receipt，不是 hostile-PR tamper-resistance 證據。
 - 若要把 Action 當安全 gate，consumer 必須 pin Action full SHA，並從 trusted base 或另一個受保護來源提供 frozen Build Pack；直接信任 PR head 可修改的 contract 不足以建立此保證。
 
@@ -75,6 +76,7 @@
 - Action 與直接呼叫 verifier 對同一 fixture 的 `status`、exit code、ordered issues 與 resolved base/head OIDs 一致。
 - PASS / FAIL / OPERATIONAL_ERROR / BLOCKED 分別保留 `0/1/2/3`；後三者均為 Action failure。
 - Missing / empty input 在 verifier 啟動前 fail closed，使用獨立 `SAFE_BUILD_ACTION_FAILED` diagnostic。
+- 超過 structured-output budget 時在任何 output 寫入前 fail closed；不得由 runner 截斷成不完整 JSON。
 - Bundle 從 repo 外的隔離目錄執行成功；不得讀取 repo `node_modules` 或 runtime 安裝依賴。
 - `action.yml` 明定五個 required inputs、四個 outputs、Node 24 bundle entry。
 - Source build 後 tracked bundle 無 freshness diff，bundle 內包含五份 schemas。
@@ -115,6 +117,7 @@ Acceptance Gates 已有以下 receipts：
 - local M4 full gate：110 tests、108 pass、0 fail、2 個既有 Windows skips、0 todo。
 - local bundle freshness reverse check：故意改 Action source 後 `git diff --quiet -- action-dist` exit 1；精確還原並重建後 exit 0。
 - cross-platform fresh clone：commit `70d9885` 從 GitHub 全新 clone 後，`npm ci`、110 tests、再次 `build:action` 全過；`git status --porcelain=v2` 空白。`action-dist/**` 以 LF checkout，避免 Windows／Ubuntu 重建產生假 dirty state。
+- final boundary review：合法 PASS 的 structured projection 超過 512 KiB UTF-16 budget 時，Action 在任何 output 寫入前以 `SAFE_BUILD_ACTION_FAILED`／exit `2` fail closed；負向邊界與正常四態 focused tests 8/8，完整 gate 111 tests、109 pass、0 fail、2 個既有 Windows skips。Builder 連跑前後 legacy staging count 都是 9，不再新增 UUID staging；既有 ignored cache 未獲刪除授權，保持不動。
 - isolated bundle：從 repo 外 temp directory 執行，沒有 repo `node_modules`，四態與 canonical execution 一致。
 - first GitHub cross-platform run：run `33224643843` 在 Action 前被 bundle gate 擋下；原因是 Windows／Ubuntu schema 換行造成 relocated asset hash 不同。修正為 action-only LF normalization，沒有把這張誤算成 Action canary。
 - GitHub red receipt：commit `6f62f78`、run `33224780094`；source gates、bundle freshness 與 fixture setup 全過，Action 因 deliberate `ARTIFACT_HASH_MISMATCH` 回 FAIL／1，job failure。

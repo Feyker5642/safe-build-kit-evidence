@@ -1,11 +1,9 @@
 // What: bundle the M4 JavaScript Action and copy its runtime schemas.
 // Run: npm run build:action
-// Needs: npm ci completed; no network, credentials, or repository write outside action-dist/.
+// Needs: npm ci completed; no network or credentials; writes only dist/ and action-dist/.
 
 import { execFile } from "node:child_process";
-import { randomUUID } from "node:crypto";
 import {
-  copyFile,
   mkdir,
   readFile,
   readdir,
@@ -19,12 +17,6 @@ const scriptDirectory = dirname(fileURLToPath(import.meta.url));
 const projectRoot = resolve(scriptDirectory, "..");
 const sourcePath = join(projectRoot, "dist", "github-action.js");
 const outputDirectory = join(projectRoot, "action-dist");
-const stagingDirectory = join(
-  projectRoot,
-  "node_modules",
-  ".cache",
-  `safe-build-action-${randomUUID()}`,
-);
 const schemaSourceDirectory = join(projectRoot, "schemas");
 const compiledSchemaDirectory = join(projectRoot, "dist", "schemas");
 const schemaOutputDirectory = join(outputDirectory, "schemas");
@@ -69,7 +61,7 @@ await execFileAsync(
     "build",
     sourcePath,
     "--out",
-    stagingDirectory,
+    outputDirectory,
     "--minify",
     "--no-cache",
     "--license",
@@ -78,43 +70,24 @@ await execFileAsync(
   { cwd: projectRoot },
 );
 
-const stagingEntries = (await readdir(stagingDirectory)).sort();
-const relocatedSchemas = stagingEntries.filter((entry) =>
+const generatedEntries = (await readdir(outputDirectory)).sort();
+const relocatedSchemas = generatedEntries.filter((entry) =>
   /^[0-9a-f]{20}\.json$/u.test(entry),
 );
-const expectedStagingEntries = [
+const expectedRootEntries = [
   relocatedSchemas[0],
   "index.js",
   "licenses.txt",
   "package.json",
+  "schemas",
 ].sort();
 if (
   relocatedSchemas.length !== 1 ||
-  JSON.stringify(stagingEntries) !== JSON.stringify(expectedStagingEntries)
+  JSON.stringify(generatedEntries) !== JSON.stringify(expectedRootEntries)
 ) {
-  throw new Error(`ACTION_BUNDLE_STAGING_UNEXPECTED ${stagingEntries.join(",")}`);
+  throw new Error(`ACTION_BUNDLE_ROOT_UNEXPECTED ${generatedEntries.join(",")}`);
 }
 
-const expectedRootEntries = [...stagingEntries, "schemas"].sort();
-let existingRootEntries = [];
-try {
-  existingRootEntries = (await readdir(outputDirectory)).sort();
-} catch (error) {
-  if (error.code !== "ENOENT") throw error;
-}
-const staleEntries = existingRootEntries.filter(
-  (entry) => !expectedRootEntries.includes(entry),
-);
-if (staleEntries.length > 0) {
-  throw new Error(
-    `ACTION_BUNDLE_STALE_ASSET stale=${staleEntries.join(",")} expected=${expectedRootEntries.join(",")}`,
-  );
-}
-
-await mkdir(outputDirectory, { recursive: true });
-for (const filename of stagingEntries) {
-  await copyFile(join(stagingDirectory, filename), join(outputDirectory, filename));
-}
 await mkdir(schemaOutputDirectory, { recursive: true });
 for (const filename of schemaFilenames) {
   await writeFile(

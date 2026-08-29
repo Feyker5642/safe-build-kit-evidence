@@ -434,6 +434,30 @@ async function addChangedCommit(fixture, path, content = "changed\n") {
   });
 }
 
+async function addManyAllowedPaths(fixture, count) {
+  const directory = join(fixture.repository, "src", "quote-intake");
+  const filler = "x".repeat(120);
+  for (let start = 0; start < count; start += 100) {
+    const end = Math.min(start + 100, count);
+    await Promise.all(
+      Array.from({ length: end - start }, (_, offset) => {
+        const index = String(start + offset).padStart(4, "0");
+        return writeFile(
+          join(directory, `output-${index}-${filler}.txt`),
+          `${index}\n`,
+          "utf8",
+        );
+      }),
+    );
+  }
+  await runGit(fixture.repository, ["add", "--all"]);
+  await runGit(fixture.repository, ["commit", "-m", `add ${count} allowed paths`]);
+  fixture.headCommit = await runGit(fixture.repository, ["rev-parse", "HEAD"]);
+  await updateManifest(fixture, (manifest) => {
+    manifest.headCommit = fixture.headCommit;
+  });
+}
+
 async function updateManifestArtifact(fixture, id, update) {
   await updateManifest(fixture, async (manifest) => {
     const artifact = manifest.artifacts.find((entry) => entry.id === id);
@@ -594,6 +618,31 @@ test("bundled GitHub Action fails closed before verification on an empty input",
   assert.match(action.stdout, /SAFE_BUILD_ACTION_FAILED/);
   assert.equal((action.stdout.match(/^::error /gmu) ?? []).length, 1);
   assert.doesNotMatch(action.stdout, /"trace"/);
+});
+
+test("bundled GitHub Action fails closed before partial oversized outputs", async () => {
+  const fixture = await createPersonalFixture();
+  await addManyAllowedPaths(fixture, 1900);
+  const execution = await executeVerification({
+    buildPackDirectory: fixture.buildPackDirectory,
+    repository: fixture.repository,
+    baseRef: fixture.baseCommit,
+    headRef: fixture.headCommit,
+    evidenceDirectory: fixture.evidenceDirectory,
+  });
+  const projectedJsonBytes = Buffer.byteLength(
+    JSON.stringify(execution.verifyResult) + JSON.stringify(execution.trace),
+    "utf16le",
+  );
+  assert.equal(execution.verifyResult.status, "PASS");
+  assert.ok(projectedJsonBytes > 512 * 1024, String(projectedJsonBytes));
+
+  const action = await runBundledAction(fixture);
+
+  assert.equal(action.exitCode, 2, action.stderr);
+  assert.deepEqual(action.outputs, {});
+  assert.match(action.stdout, /SAFE_BUILD_ACTION_FAILED/);
+  assert.equal((action.stdout.match(/^::error /gmu) ?? []).length, 1);
 });
 
 test("controlled delivery passes with isolation and human acceptance", async () => {

@@ -131,7 +131,7 @@ steps:
 
 若 PR 作者可以同時修改 Action code 或 Build Pack，內部一致的惡意輸入仍可能得到誠實但無法信任的 PASS。正式 gate 應 pin Action 的 full commit SHA，並從 base commit 或另一個受保護來源 materialize frozen Build Pack；本 repo 的 [M4 smoke workflow](.github/workflows/m4-action-smoke.yml) 使用 `uses: ./`，只證明無 secrets 的 integration mechanics。
 
-Outputs 保留 canonical `status`、`safe-build-exit-code`、`result-json` 與 `trace-json`。PASS `0` 讓 check 綠燈；FAIL `1`、OPERATIONAL_ERROR `2`、BLOCKED `3` 保留原 exit 並讓 check 失敗。只有 repository 另外把該 check 設為 required status check，才能進一步阻止 Merge；Action 本身不修改 branch protection。
+Outputs 在合計不超過 512 KiB UTF-16 safety budget 時，保留 canonical `status`、`safe-build-exit-code`、`result-json` 與 `trace-json`；超限時不發布 partial JSON，而以固定 infrastructure error 與 exit `2` fail closed。一般 PASS `0` 讓 check 綠燈；FAIL `1`、OPERATIONAL_ERROR `2`、BLOCKED `3` 保留原 exit 並讓 check 失敗。只有 repository 另外把該 check 設為 required status check，才能進一步阻止 Merge；Action 本身不修改 branch protection。
 
 ## V0.1 不做什麼
 

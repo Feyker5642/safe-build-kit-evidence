@@ -1,6 +1,9 @@
 import * as core from "@actions/core";
 import { executeVerification } from "./verify.js";
 
+const MAX_ACTION_OUTPUT_UTF16_BYTES = 512 * 1024;
+const OUTPUT_PROTOCOL_RESERVE_UTF16_BYTES = 4 * 1024;
+
 function requiredInput(name: string): string {
   const value = core.getInput(name, {
     required: true,
@@ -21,16 +24,27 @@ export async function runGitHubAction(): Promise<void> {
     });
     const result = execution.verifyResult;
 
-    core.setOutput("status", result.status);
-    core.setOutput("safe-build-exit-code", String(result.exitCode));
-    core.setOutput("result-json", JSON.stringify(result));
-    core.setOutput("trace-json", JSON.stringify(execution.trace));
+    const outputs = [
+      ["status", result.status],
+      ["safe-build-exit-code", String(result.exitCode)],
+      ["result-json", JSON.stringify(result)],
+      ["trace-json", JSON.stringify(execution.trace)],
+    ] as const;
+    const projectedOutputBytes = outputs.reduce(
+      (total, [name, value]) =>
+        total + Buffer.byteLength(`${name}\n${value}\n`, "utf16le"),
+      OUTPUT_PROTOCOL_RESERVE_UTF16_BYTES,
+    );
+    if (projectedOutputBytes > MAX_ACTION_OUTPUT_UTF16_BYTES) {
+      throw new Error("ACTION_OUTPUT_BUDGET_EXCEEDED");
+    }
+
+    for (const [name, value] of outputs) core.setOutput(name, value);
     core.info(
       JSON.stringify({
         status: result.status,
         exitCode: result.exitCode,
-        issues: result.issues,
-        trace: execution.trace,
+        issueCount: result.issues.length,
       }),
     );
 
