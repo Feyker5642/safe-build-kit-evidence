@@ -2,7 +2,7 @@
 
 ## Status
 
-`PREFLIGHT`
+`READY_FOR_HUMAN_GATE`
 
 ## Mode
 
@@ -190,6 +190,21 @@
 - Fresh-environment三命令、exact-tag anonymous clone 或 required-check enforcement 無法證明。
 - M5 需要修改核心 verifier／Action semantics。
 
+## M5A Receipts
+
+- Product RC：`87bdebdebe6bf2ac7fd5f2478b24004822d863af`，已推送 `origin/codex/m5-public-release`；這是 51-file public allowlist 的凍結 tree，後續 closeout 只改不會輸出的 private receipts。private draft PR #2 在該 product RC 的 run `33228172149` 成功；`main` 仍停在 M4 merge `f537a80`。
+- Runtime：Windows Node `v24.14.1`、npm `11.11.0`；package / lockfile engine 均為 `>=24 <25`。
+- Full gate：原工作區、GitHub `--no-local` private fresh clone、以及 51-file clean-public staging 各自完成 `npm ci`、115 tests、113 pass、0 fail、2 個既有 Windows skips、0 todo；Action bundle 重建後 tracked diff 空白。
+- Dependency gate：`npm audit` 為 0 vulnerabilities；installed dependency licenses 為 MIT、BSD-3-Clause、Apache-2.0、ISC。MIT 是無已知衝突的推薦候選，但尚未冒充 Feyker 的法律選擇。
+- Release example：focused 4/4；一個命令只在真實 child commands 依序 PASS 後輸出 `steps=["validate","verify","report"]`，並確認非空 `report.json` / `report.html`。父層存在 `GITHUB_OUTPUT` 時仍 PASS，且 fixture child 不寫入該檔。
+- Red / green：故意竄改 synthetic Artifact 後，真實 verify 回 `ARTIFACT_HASH_MISMATCH`、FAIL／exit 1；不刪除舊 fixture，另建唯一 fixture 後恢復 PASS／0。
+- Exact-tag rehearsal：在 repo 外 51-file staging 建立本機 annotated `v0.1.0`；`refs/tags/v0.1.0^{}` 可解析為單一 40 字元 commit SHA，exact-tag clone 後 `npm ci`、build、release example 全綠。這只證明 tag / README mechanics，不冒充 M5B 的 public anonymous receipt。
+- GitHub-hosted gate：private PR #2 run `33228172149` 在 exact RC commit 成功；`Safe Build M4` conclusion `success`，PR read-back 為 draft、`MERGEABLE`／`CLEAN`。
+- Public scan：baseline tree / 38-commit history / 8 個舊 Actions logs / PR #1 surface 皆 0 findings；RC 時 `git rev-list --all` 為 43 reachable commits，官方 Gitleaks 以 `--all --full-history` 回報 `41 commits scanned`、0 findings。51-file staging tree / 單一 staged commit、PR #2 surface 與 run `33228172149` log 也都是 0 findings；artifacts 仍為 0。
+- Public identity / file set：推薦 staging 使用 GitHub noreply author，沒有帶入 private evidence / construction records；公開白名單沒有 runtime/test dependency 漏失，也沒有 private-path / Local MCP reference。
+- Independent review：第一輪找出 `GITHUB_OUTPUT`、三步 false-green、exact-tag、Node range、license sequencing、full-SHA self-reference 共 6 項；修正後第二輪逐項 resolved，最終 `No issues found.`
+- Source boundary：product RC、origin branch 與 fresh clone 均 clean；live repository 保持 `PRIVATE`，頂層 `LICENSE` / GitHub `licenseInfo` 仍缺，local / remote tag 0，GitHub Release 0。
+
 ## Exit
 
-M5A 尚未到達 `READY_FOR_HUMAN_GATE`。當所有不依賴 license 選擇的 private gates 通過後，將本節更新為完整 receipts，並停在一次明確的 Public Route + License Gate；選定 license 的 consistency gate 仍會在任何公開 mutation 前完成。
+M5A 已到達 `READY_FOR_HUMAN_GATE`。下一個不可由 Agent 代選的動作只有一次 Public Route + License Gate；選定 license 的 consistency gate 仍會在任何公開 mutation 前完成。未取得裁定前，不 merge PR #2、不寫入 `LICENSE`、不建立或重新命名 repository、不公開、不建立 tag / Release。

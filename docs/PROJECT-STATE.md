@@ -6,6 +6,7 @@
 
 - **Current milestone**：M5 — Public Release
 - **Current phase**：M5A — Private Release Candidate
+- **M5A status**：READY_FOR_HUMAN_GATE
 - **Previous milestone**：M4 — GitHub Action
 - **M4 status**：CLOSED
 
@@ -74,6 +75,16 @@ M5A 尚未公開 repository，也尚未建立 tag / Release。已完成：
 - public identity boundary：38 commits 使用同一個非 GitHub-noreply Gmail；若直接公開現有 repo，該 email 與歷史無法收回
 - public-content boundary：現有 history 含 Local MCP / automation 工作台紀錄，無 credential，但不是純產品內容
 - route recommendation：現有 repo 保持 private 作 evidence authority，另建立 product-only clean public repo；最終 route 與 license 仍待 Feyker Gate
+
+## M5A Release Candidate Evidence
+
+- product RC：`87bdebdebe6bf2ac7fd5f2478b24004822d863af`；private draft PR #2，GitHub-hosted run `33228172149` success
+- full gate：source、GitHub `--no-local` fresh clone、51-file clean-public staging 都是 115 tests、113 pass、0 fail、2 個既有 Windows skips、0 todo；bundle freshness clean
+- release example：真跑 validate → verify → report；父層 `GITHUB_OUTPUT` 不再污染 fixture stdout；tamper 是 `ARTIFACT_HASH_MISMATCH`／FAIL／1，fresh fixture 恢復 PASS／0
+- dependency / scan：npm audit 0；dependency licenses inventory 完成；RC history、clean staging、PR #2 與新 Actions log 都是 0 Gitleaks findings
+- exact-tag rehearsal：本機 annotated tag 可解析 peeled full SHA；tag clone 後 install、build、example 全綠，但不替代公開後 anonymous receipt
+- independent closeout：首輪 6 個 findings 全數修正，第二輪 `No issues found.`
+- live boundary：repo 仍 private、`LICENSE` 缺失、tag 0、Release 0；M5A 只等待 Public Route + License Gate
 
 ## Implemented Product Capabilities
 
