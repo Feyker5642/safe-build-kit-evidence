@@ -5,10 +5,10 @@
 ## Current Milestone
 
 - **Current milestone**：M5 — Public Release
-- **Current phase**：M5B — Blocked on GitHub Synthetic Merge Identity Contract
+- **Current phase**：M5B — GitHub Free bounded-risk route authorized; privacy read-back pending
 - **M5 status**：IN PROGRESS
 - **M5A status**：COMPLETED
-- **M5B status**：BLOCKED_ON_PLATFORM_IDENTITY_CONTRACT_AND_AUTHORITY
+- **M5B status**：IN_PROGRESS_FREE_BOUNDED_RISK_PENDING_PRIVACY_READBACK
 - **Previous milestone**：M4 — GitHub Action
 - **M4 status**：CLOSED
 
@@ -100,6 +100,12 @@ M5A 當時尚未公開 repository，也尚未建立 tag / Release；以下是 Ga
 - Secret boundary：attempt 公開期間 Secret scanning / Push protection enabled，alerts API HTTP 200 / open alerts 0；scan-history 因無 GHAS entitlement 記為 NOT_APPLICABLE。Public 4 commits、3 份 Actions logs、PR / tag / Release metadata 的官方 Gitleaks scan 皆 0 findings
 - Final blocker：PR #1 的 GitHub synthetic merge commit `4a7b858` 以私人 email 作 author，且 attempt 公開時可匿名讀取；這使 `CLEAN_PUBLIC_REPO` 身分門檻失敗。Repo 已立即改回 private、改名保存，匿名 repo / commit API 現為 404；外界既有 clone 無法收回
 - Continuation research：GitHub 官方沒有公開 synthetic test-merge 的 email 選擇規則，也沒有可強制 noreply 的 repository-level 欄位。Ruleset / status / Checks / direct-push 或 merge queue 都不能等價取代真實 PR required-check receipt；Actions bot route 另需 repo write 權限、控制 ref與每次人工批准，仍無 synthetic identity 保證，因此 M5B 不採用。Attempt 1 維持 PRIVATE 時，ruleset 與 classic branch-protection API 都回 HTTP 403，要求升級 GitHub Pro 或改為 public。既有 private PR #1 的 red probe commit `62f7d10` / run `33233285317` 真實 FAIL／1，但 PR 仍 `MERGEABLE`、僅 `UNSTABLE`；restore `bb6e451` / run `33233349478` success、tree 等於 `main`，PR `CLEAN / MERGEABLE` 後已關閉。兩次 synthetic author 都不是 noreply。Public-rule-then-private workaround 因此也被實證排除。
+
+## M5B Attempt 2 Authorization
+
+- Feyker 於 2026-08-29 明確選定 GitHub Free bounded-risk 路線，授權只開啟 account `Keep my email addresses private`，並接受 public enforcement 階段仍有 GitHub 未保證的 synthetic identity 短暫曝露風險。
+- Strict / paid private-enforcement 路線不再是本輪 next action；authority blocker 已解除。當前前置 gate 是 account privacy 正向 read-back。
+- 固定執行序：private 52-file parentless root → opened / synchronize 兩次 benign identity canary → 公開前全 refs / metadata scan 0 → public → native secret scanning / push protection + no-bypass ruleset → FAIL `BLOCKED` → restore `CLEAN / MERGEABLE` → tag / Release → anonymous exact-tag clone。每顆 synthetic commit 立即稽核 author / committer；任一非 noreply 立即改回 private，但不宣稱短暫曝露可收回。
 
 ## Implemented Product Capabilities
 
@@ -251,11 +257,12 @@ ChatGPT
 
 ## Next
 
-M5B 停在 GitHub 未文件化的 synthetic identity 與 private enforcement entitlement；automation 不是新的 Milestone。
+M5B 已取得 GitHub Free bounded-risk 的 account / residual-risk 授權；automation 不是新的 Milestone。
 
 下一步：
 
-1. 嚴格零曝露推薦路線：取得 GitHub Pro / organization 的 private-repository ruleset entitlement，於 private attempt 2 完成 PR red / green、逐顆 synthetic identity read-back 並關閉 PR，最後才公開。這涉及 billing / account 或 organization permission，需 Feyker 明確授權。
-2. 維持 GitHub Free 的 bounded-risk 路線：Feyker 明確授權開啟 account `Keep my email addresses private`，並明確接受公開 enforcement 仍會產生未受官方 identity 契約保證的新 synthetic commits。Private canary 必須先覆蓋 opened / synchronize；公開後逐 SHA 立即稽核，任何 private identity 立刻改回 private，但短暫曝露仍不可收回。
-3. 任一路線通過後，再完成 annotated tag / Release、secret read-back 與 anonymous exact-tag clone。
-4. Attempt 1 與 `safe-build-kit-evidence` 都保持 private，不刪除；M5B 完成前不啟動 external consumer pilot、M6、Dashboard 或 Harness。
+1. 取得 `Keep my email addresses private` 的正向 read-back；其他 account 設定不動。
+2. 建立 private canonical attempt 2，完成精確 52-file root 與 opened / synchronize identity canary；任一 synthetic identity 非 noreply 就保持 private 並停止。
+3. 通過後短暫公開，立即完成 native secret settings、no-bypass ruleset、FAIL blocked → restore mergeable 與逐 SHA identity audit。
+4. 全綠後完成 annotated tag / Release、secret read-back 與 anonymous exact-tag clone，再把 receipts 寫回 private evidence repo。
+5. Attempt 1 與 `safe-build-kit-evidence` 都保持 private，不刪除；M5B 完成前不啟動 external consumer pilot、M6、Dashboard 或 Harness。
