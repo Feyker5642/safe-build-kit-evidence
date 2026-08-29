@@ -2,10 +2,12 @@ import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
 import {
   appendFile,
+  mkdir,
   mkdtemp,
   readFile,
   readdir,
   stat,
+  writeFile,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -44,8 +46,18 @@ function execFileResult(file, arguments_, options = {}) {
   });
 }
 
-async function runReleaseExample(parent) {
-  return execFileResult(process.execPath, [releaseScriptPath, parent]);
+function environmentWithoutGitHubOutput(environment = process.env) {
+  const childEnvironment = { ...environment };
+  for (const name of Object.keys(childEnvironment)) {
+    if (name.toUpperCase() === "GITHUB_OUTPUT") {
+      delete childEnvironment[name];
+    }
+  }
+  return childEnvironment;
+}
+
+async function runReleaseExample(parent, options = {}) {
+  return execFileResult(process.execPath, [releaseScriptPath, parent], options);
 }
 
 function parseSingleJsonLine(stdout) {
@@ -83,6 +95,7 @@ test("release example runs validate, verify, and report into one unique child", 
     "kind",
     "version",
     "status",
+    "steps",
     "root",
     "repository",
     "buildPack",
@@ -95,6 +108,7 @@ test("release example runs validate, verify, and report into one unique child", 
   assert.equal(summary.kind, "safe-build-release-example");
   assert.equal(summary.version, "0.1");
   assert.equal(summary.status, "PASS");
+  assert.deepEqual(summary.steps, ["validate", "verify", "report"]);
   assert.equal(dirname(summary.root), resolve(parent));
   assert.equal(summary.repository, join(summary.root, "repository"));
   assert.equal(summary.buildPack, join(summary.root, "build-pack"));
@@ -126,12 +140,34 @@ test("release example fails closed before fixture creation when parent is missin
   });
 });
 
+test("release example isolates fixture stdout from parent GITHUB_OUTPUT", async () => {
+  const root = await mkdtemp(join(tmpdir(), "safe-build release Actions "));
+  const parent = join(root, "fixtures");
+  const githubOutput = join(root, "github-output.txt");
+  await mkdir(parent);
+  await writeFile(githubOutput, "parent-sentinel\n", "utf8");
+
+  const result = await runReleaseExample(parent, {
+    env: { ...process.env, GITHUB_OUTPUT: githubOutput },
+  });
+
+  assert.deepEqual(
+    { exitCode: result.exitCode, stderr: result.stderr },
+    { exitCode: 0, stderr: "" },
+  );
+  const summary = parseSingleJsonLine(result.stdout);
+  assert.equal(summary.status, "PASS");
+  assert.deepEqual(summary.steps, ["validate", "verify", "report"]);
+  assert.equal(await readFile(githubOutput, "utf8"), "parent-sentinel\n");
+});
+
 test("artifact tamper exits 1 and a fresh fixture restores PASS without deletion", async () => {
   const parent = await mkdtemp(join(tmpdir(), "safe-build release tamper "));
-  const fixtureResult = await execFileResult(process.execPath, [
-    fixtureScriptPath,
-    parent,
-  ]);
+  const fixtureResult = await execFileResult(
+    process.execPath,
+    [fixtureScriptPath, parent],
+    { env: environmentWithoutGitHubOutput() },
+  );
   assert.deepEqual(
     { exitCode: fixtureResult.exitCode, stderr: fixtureResult.stderr },
     { exitCode: 0, stderr: "" },

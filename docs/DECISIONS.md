@@ -105,9 +105,9 @@
 
 ## D014 — M5 分成 private release candidate 與 public human gate
 
-- **Decision**：M5 先在 private repository 內完成內容掃描、license 相容性、source-checkout 文件、三命令 release example、fresh-environment gate 與獨立 review；只有 private RC 全綠後，才把 license、public route、visibility、exact tag、GitHub Release 與 required-check enforcement 作為一次明確的人類決策執行。
+- **Decision**：M5 先在 private repository 內完成內容掃描、dependency license inventory、推薦 license 的相容性預檢、source-checkout 文件、三命令 release example、fresh-environment gate 與獨立 review，產生 `READY_FOR_HUMAN_GATE`。Feyker 選定 project license 與 public route 後，先在 private 邊界寫入 license metadata 並重跑一致性 gate；全綠才執行 visibility／new repo、exact tag、GitHub Release 與 required-check enforcement。
 - **Reason**：repository visibility 可再改回 private，但公開內容、外部 clone 與 public fork 無法收回。現有 38 個 commit 會公開一個非 noreply Gmail，repo 也含私人工作台 automation 歷史；先完成可逆 RC 能讓 Feyker 看見精確公開面，再選擇接受既有 history 或建立乾淨 public repo。
-- **Distribution boundary**：V0.1 是 GitHub source / Action release，保留 package `"private": true`，不發布 npm、Marketplace、binary 或自建 release automation。README 只承諾 Node 24 LTS 的 source checkout 與 full-SHA Action pinning。
+- **Distribution boundary**：V0.1 是 GitHub source / Action release，保留 package `"private": true`，不發布 npm、Marketplace、binary 或自建 release automation。README 只承諾 Node 24 LTS 的 exact-tag source checkout；Action consumer 由 annotated tag 解析實際 commit，再 pin full SHA，避免 release commit 的自我參照。
 - **Enforcement boundary**：Public release 後的 branch ruleset / required status check 是 repository 設定，必須以真實 FAIL blocked → PASS mergeable receipt 證明；不得把它描述成 Action 自身能力。
 - **Tradeoff**：M5 多一個 private checkpoint，也可能選擇保留 private evidence repo 與乾淨 public product repo 兩個 provenance 角色；換取的是不以不可回收的公開變更作測試，也不為了清理外觀 rewrite 已驗證 history。
-- **Revisit trigger**：只有當 private RC gates 全綠且 Feyker 已選定 license 與公開路線，才進入 M5B；若未來有真實 npm distribution 需求，另立 packaging / registry trust 任務。
+- **Revisit trigger**：只有當 private RC 為 `READY_FOR_HUMAN_GATE`、Feyker 已選定 license 與公開路線，而且選定 license 的 private consistency gate 全綠，才進入 M5B；若未來有真實 npm distribution 需求，另立 packaging / registry trust 任務。

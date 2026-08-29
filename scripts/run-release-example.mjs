@@ -17,12 +17,12 @@ const fixtureScriptPath = join(
 const cliPath = join(projectRoot, "dist", "cli.js");
 const usage = "usage: run-release-example <existing-parent-directory>";
 
-function execFileResult(file, arguments_) {
+function execFileResult(file, arguments_, options = {}) {
   return new Promise((resolveResult) => {
     execFile(
       file,
       arguments_,
-      { encoding: "utf8", windowsHide: true },
+      { encoding: "utf8", windowsHide: true, ...options },
       (error, stdout, stderr) => {
         resolveResult({
           exitCode: error ? error.code : 0,
@@ -32,6 +32,16 @@ function execFileResult(file, arguments_) {
       },
     );
   });
+}
+
+function environmentWithoutGitHubOutput() {
+  const childEnvironment = { ...process.env };
+  for (const name of Object.keys(childEnvironment)) {
+    if (name.toUpperCase() === "GITHUB_OUTPUT") {
+      delete childEnvironment[name];
+    }
+  }
+  return childEnvironment;
 }
 
 function requireExactPass(result) {
@@ -45,10 +55,11 @@ function requireExactPass(result) {
 }
 
 async function createFixture(parent) {
-  const result = await execFileResult(process.execPath, [
-    fixtureScriptPath,
-    parent,
-  ]);
+  const result = await execFileResult(
+    process.execPath,
+    [fixtureScriptPath, parent],
+    { env: environmentWithoutGitHubOutput() },
+  );
   if (result.exitCode !== 0 || result.stderr !== "") {
     throw new Error("fixture creation failed");
   }
@@ -64,6 +75,15 @@ async function createFixture(parent) {
     throw new Error("fixture output did not match the expected contract");
   }
   return fixture;
+}
+
+async function runCanonicalPassStep(name, arguments_, completedSteps) {
+  const result = await execFileResult(process.execPath, [
+    cliPath,
+    ...arguments_,
+  ]);
+  requireExactPass(result);
+  completedSteps.push(name);
 }
 
 function verificationArguments(fixture) {
@@ -96,30 +116,28 @@ async function main() {
   if (!parentStat.isDirectory()) throw new Error("parent is not a directory");
 
   const fixture = await createFixture(outputParent);
-  requireExactPass(
-    await execFileResult(process.execPath, [
-      cliPath,
-      "validate",
-      fixture["build-pack"],
-    ]),
+  const completedSteps = [];
+  await runCanonicalPassStep(
+    "validate",
+    ["validate", fixture["build-pack"]],
+    completedSteps,
   );
-  requireExactPass(
-    await execFileResult(process.execPath, [
-      cliPath,
-      "verify",
-      ...verificationArguments(fixture),
-    ]),
+  await runCanonicalPassStep(
+    "verify",
+    ["verify", ...verificationArguments(fixture)],
+    completedSteps,
   );
 
   const reportDirectory = join(fixture.root, "report");
-  requireExactPass(
-    await execFileResult(process.execPath, [
-      cliPath,
+  await runCanonicalPassStep(
+    "report",
+    [
       "report",
       ...verificationArguments(fixture),
       "--out",
       reportDirectory,
-    ]),
+    ],
+    completedSteps,
   );
 
   const reportJson = join(reportDirectory, "report.json");
@@ -146,6 +164,7 @@ async function main() {
       kind: "safe-build-release-example",
       version: "0.1",
       status: "PASS",
+      steps: completedSteps,
       root: fixture.root,
       repository: fixture.repository,
       buildPack: fixture["build-pack"],

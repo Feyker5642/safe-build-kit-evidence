@@ -43,7 +43,7 @@ M0 已凍結文件、Schema、模板與 Synthetic Example；M1 已實作 `safe-b
 V0.1 是 GitHub source / Action release，不是 npm registry package。需要 Git、Node.js 24 LTS，以及 Node.js 隨附的 npm。
 
 ```powershell
-git clone https://github.com/Feyker5642/safe-build-kit.git
+git clone --branch v0.1.0 --single-branch https://github.com/Feyker5642/safe-build-kit.git
 cd safe-build-kit
 npm ci
 npm run build
@@ -65,7 +65,7 @@ macOS / Linux 可改用：
 node ./scripts/run-release-example.mjs "${TMPDIR:-/tmp}"
 ```
 
-這個指令會在指定的既有目錄下建立一個不覆寫舊資料的唯一子目錄，依序真跑 `validate`、`verify`、`report`，成功時只輸出一行 JSON。JSON 內的 `reportJson` 與 `reportHtml` 是可直接開啟的報告路徑；預期 `status` 是 `PASS`，command exit code 是 0。
+這個指令會在指定的既有目錄下建立一個不覆寫舊資料的唯一子目錄，依序真跑 `validate`、`verify`、`report`，成功時只輸出一行 JSON。預期 `steps` 精確為 `["validate","verify","report"]`、`status` 是 `PASS`、command exit code 是 0；`reportJson` 與 `reportHtml` 是可直接開啟的報告路徑。
 
 範例使用的是 synthetic Evidence（人工合成的證據資料），所以它只證明工具流程與 Evidence 內部一致；不證明真實測試曾執行、Artifact 產生者可信或來源身分已驗證。
 
@@ -137,6 +137,14 @@ Required inputs 與 `verify` CLI 一對一：
 
 最小呼叫：
 
+先把 annotated release tag 解成它實際指向的完整 commit SHA：
+
+```powershell
+git ls-remote https://github.com/Feyker5642/safe-build-kit.git "refs/tags/v0.1.0^{}"
+```
+
+把輸出的 40 字元 SHA 填進下方 `uses`；不要直接用 tag 作正式 gate 的 pin。
+
 ```yaml
 permissions:
   contents: read
@@ -151,7 +159,7 @@ steps:
 
   # Consumer 必須在這之前建立 Evidence Package；Safe Build 不代跑 tests / build。
   - name: Verify frozen contract and existing evidence
-    uses: Feyker5642/safe-build-kit@<pin-the-full-action-commit-sha>
+    uses: Feyker5642/safe-build-kit@<full-commit-sha-from-command-above>
     with:
       build-pack: ${{ runner.temp }}/trusted-build-pack
       repository: ${{ github.workspace }}
@@ -186,6 +194,6 @@ Outputs 在合計不超過 512 KiB UTF-16 safety budget 時，保留 canonical `
 
 ## 版本與驗證
 
-`package.json` 的 V0.1 版本是 `0.1.0`。目前完整 source gate 為 114 tests、112 pass、0 fail、2 個既有 Windows skips、0 todo；其中包含 release example 的 PASS、故意竄改後 FAIL／1，以及另建乾淨 fixture 後恢復 PASS／0。
+`package.json` 的 V0.1 版本是 `0.1.0`。目前完整 source gate 為 115 tests、113 pass、0 fail、2 個既有 Windows skips、0 todo；其中包含 release example 的 PASS、GitHub Actions `GITHUB_OUTPUT` 隔離、故意竄改後 FAIL／1，以及另建乾淨 fixture 後恢復 PASS／0。
 
 正式 Release 的 annotated tag 才是可重現版本邊界；未帶 tag 的 branch checkout 應視為開發快照。Action consumer 即使使用版本 tag 辨識版本，正式 gate 仍應 pin 實際驗過的 full commit SHA。

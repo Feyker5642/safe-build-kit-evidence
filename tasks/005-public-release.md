@@ -10,7 +10,7 @@
 
 ## Goal
 
-先在 private 邊界內，把目前 M0–M4 產物整理成可公開的 Safe Build Kit `v0.1.0` GitHub source release candidate，並證明一個全新環境能依文件完成 validate、verify 與 report。M5A 全綠後，才把 license、公開路線、visibility、tag、Release 與 required-check enforcement 收斂成一次人工 Gate。
+先在 private 邊界內，把目前 M0–M4 產物整理成可公開的 Safe Build Kit `v0.1.0` GitHub source release candidate，並證明一個全新環境能完成 validate、verify 與 report。M5A 的終點是 `READY_FOR_HUMAN_GATE`：Feyker 只需選定 license 與公開路線；選定 license 的 metadata / compatibility 仍先在 private 邊界驗完，才允許 visibility、tag、Release 與 required-check enforcement。
 
 ## Baseline
 
@@ -52,6 +52,7 @@
 - License 是法律授權，不由 Agent 默猜。
 - 推薦 `MIT`，copyright holder 建議使用公開身分 `Feyker5642`；必須由 Feyker 確認後才建立 `LICENSE`。
 - `LICENSE`、`package.json` license metadata 與 README 必須完全一致。
+- M5A 只完成 dependency inventory 與 MIT 候選相容性預檢，不會宣稱 Feyker 已選定 project license。Gate 通過後，先在 private 邊界寫入並重跑 consistency / scan，再進入任何 M5B external mutation。
 
 ## Write Allowlist — M5A
 
@@ -115,9 +116,9 @@
 
 - M5 不改 `src/**`、`schemas/**`、`action.yml`、`action-dist/**` 的產品語意；若 release gate 需要核心修改，停止並另立任務。
 - M5 V0.1 是 GitHub source / Action release；保留 `"private": true`，不發布 npm、Marketplace、binary、SBOM 或自建 attestation。
-- Public prerequisite 使用 Node 24 LTS；目前 package 的 `>=20` 包含已 EOL 的 Node 20，M5A 必須把聲稱與實證對齊。
+- Public prerequisite 使用 Node 24 LTS；baseline package 的 `>=20` 曾包含已 EOL 的 Node 20，M5A 已收斂為 `>=24 <25`，不暗示未驗證的 future-major support。
 - Release example 重用既有 synthetic Build Pack / Evidence 機制，恰好實跑 validate、verify、report；不得建立第二套 verdict 或假裝 Evidence producer 可信。
-- README 的 Action consumer 仍須 pin full commit SHA；版本 tag 只作版本識別，不升格為 hostile-PR trust guarantee。
+- README 的 Action consumer 仍須 pin full commit SHA；以 `git ls-remote` 將 annotated `v0.1.0` tag 解成實際 commit SHA，避免要求 release commit 在自己的內容裡預寫自己的 hash。版本 tag 只作可解析的版本邊界，不升格為 hostile-PR trust guarantee。
 - `v0.1.0` 必須指向實際通過 M5 gates 的 exact commit；不得事後移動 tag。
 - Required status check 是 repository enforcement，不得改寫成 Action 自己提供的能力。
 - 若任何 reachable history 或 GitHub metadata 含秘密，先停止；不先刪除、改寫 history、force push、刪 branch/run/artifact 或假裝只修 HEAD 就安全。
@@ -126,8 +127,8 @@
 ## Guidance
 
 - M5A 使用現有 `create-action-smoke-fixture.mjs` 的 synthetic contract / Evidence，新增一個使用者可直接執行的 release example runner；不複製 fixtures。
-- README 只承諾 source checkout：取得 repo、`npm ci`、validate / verify / report quick start、PASS 邊界與 Action pinning。
-- Node support 先收斂到已驗證的 Node 24 LTS；若未來有真實 Node 22 使用需求，再用同一 gate 擴大支援。
+- README 只承諾 annotated `v0.1.0` exact-tag checkout、`npm ci`、validate / verify / report quick start、PASS 邊界與 tag-to-full-SHA Action pinning。M5A 尚無 tag，改以 exact candidate commit 驗相同步驟；M5B 才能證明 README 的匿名 tag clone。
+- Node support 先收斂到已驗證的 Node 24 LTS，engine range 使用 `>=24 <25`；若未來有真實 Node 22 或 future-major 使用需求，再用同一 gate 擴大支援。
 - Public release 使用 annotated tag + verified draft GitHub Release；GitHub 自動 source archives 已足夠，不另造 asset。
 - 公開後使用 ruleset 要求 PR、唯一 `Safe Build M4` status check、禁止 force push 與 deletion；實際 red → blocked → green receipt 才能宣稱阻止 Merge。
 
@@ -141,26 +142,27 @@
 ## Acceptance Gates — M5A Private RC
 
 - Public-surface receipt 涵蓋 tracked tree、全部 reachable history、commit identity、PR/comments/reviews、Actions logs 與 artifacts。
-- Dependency vulnerability audit 0；license inventory 已完成且與 Feyker 選定的 project license 相容。
-- README 明列 Node 24 LTS、source checkout 安裝、三命令 quick start、synthetic Evidence 與 PASS 不證明事項。
+- Dependency vulnerability audit 0；license inventory 已完成，推薦的 MIT project license 預檢沒有已知衝突，但尚未冒充 Feyker 的法律選擇。
+- README 明列 Node 24 LTS、exact `v0.1.0` tag source checkout、三命令 quick start、synthetic Evidence 與 PASS 不證明事項。
 - Release example 一個命令依序實跑 validate、verify、report，並確認 `report.json` / `report.html` 存在。
 - Deliberate artifact tamper 使 verify 精確 exit `1`；還原後同一流程 PASS `0`。
-- `tasks/001-foundation.md`、README、PROJECT-STATE 的 status、test counts、M4 commits 與 M5 stage 一致。
+- `tasks/001-foundation.md`、README、PROJECT-STATE 的 status、test counts、M4 scope 與 M5 stage 一致；private commit receipts 不放進 public README。
 - `npm ci`、`npm audit`、完整 tests、bundle freshness、`git diff --check` 全綠；不得降低 111-test baseline 或增加 skips/todo。
-- 從 private remote 的全新 clone 可依 README 完整重跑；source worktree 保持 clean。
+- 從 private remote 的 exact candidate commit 全新 clone 可重跑 README 的 install / build / example 步驟；唯一尚不能執行的是尚未建立的 public `v0.1.0` tag fetch。source worktree 保持 clean。
 - 推薦的 clean-public 白名單已在 repo 外暫存 staging 通過 `npm ci`、完整 tests、bundle freshness 與一鍵 release example；沒有依賴未公開的 private records。
-- 獨立 reviewer 檢查 public file set、release instructions、license consistency 與不誇大的 trust boundary。
-- M5A 關閉時 live repo 仍須為 private、零 tag、零 Release。
+- 獨立 reviewer 檢查 public file set、release instructions、license-Gate sequencing 與不誇大的 trust boundary。
+- M5A 進入 `READY_FOR_HUMAN_GATE` 時 live repo 仍須為 private、零 tag、零 Release；不把尚未選定的 license 算成失敗，也不把 M5A 說成已公開完成。
 
 ## Acceptance Gates — M5B Public Release
 
 - GitHub API 顯示選定 public repository 為 `PUBLIC`。
+- Feyker 選定的 `LICENSE`、`package.json` license metadata 與 README 已先在 private 邊界通過相容性、一致性與 secret scan。
 - 未登入條件下可由 HTTPS clone；不得用現有 authenticated checkout 冒充 anonymous access。
 - 匿名 clone exact `v0.1.0` 後，依 README 完成 validate、verify、report。
 - Annotated `v0.1.0` 指向已驗 RC commit；GitHub Release 公開可讀，使用 `--verify-tag` 建立。
 - Public repository secret scanning 已啟用，0 open alerts。
 - `main` ruleset 要求唯一 `Safe Build M4` check；failure 真實 blocked，還原 PASS 後才 mergeable。
-- Public URL、release archive 與 README 所列 Action full SHA 可由未登入 client 讀取。
+- Public URL、release archive，以及 README 的 tag-to-full-SHA 指令可由未登入 client 解析到 tagged release commit。
 
 ## Anti-gaming
 
@@ -190,4 +192,4 @@
 
 ## Exit
 
-M5A 尚未關閉。當所有 private gates 通過後，將本節更新為完整 receipts，並停在一次明確的 Public Route + License Gate。
+M5A 尚未到達 `READY_FOR_HUMAN_GATE`。當所有不依賴 license 選擇的 private gates 通過後，將本節更新為完整 receipts，並停在一次明確的 Public Route + License Gate；選定 license 的 consistency gate 仍會在任何公開 mutation 前完成。

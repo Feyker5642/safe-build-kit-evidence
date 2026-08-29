@@ -230,7 +230,7 @@ M5 是產品主線；automation 不是新的 Milestone。
 下一步：
 
 1. 依 `tasks/005-public-release.md` 完成 M5A：Node 24 source-checkout 文件、三命令 release example、負向 tamper gate、full / fresh-clone verification 與獨立 public review。
-2. M5A 全綠後，只問一次：選定 license，以及採 `EXISTING_REPO_PUBLIC`、推薦的 `CLEAN_PUBLIC_REPO` 或 `NO_PUBLIC_RELEASE`。
+2. M5A 完成所有不依賴 license 選擇的 gate 後進入 `READY_FOR_HUMAN_GATE`，只問一次：選定 license，以及採 `EXISTING_REPO_PUBLIC`、推薦的 `CLEAN_PUBLIC_REPO` 或 `NO_PUBLIC_RELEASE`；選定 license 的一致性仍先在 private 邊界驗完。
 3. Gate 前保持 private、零 tag、零 Release；不刪除文件、不改寫 history。
 4. M5B 公開後才建立 annotated `v0.1.0`、公開 Release、secret-scanning read-back 與 required `Safe Build M4` enforcement receipt。
 5. Automation prototype 不得阻塞或擴張 M5。
