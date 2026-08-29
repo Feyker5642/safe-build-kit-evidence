@@ -4,7 +4,13 @@
 
 import { execFile } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { copyFile, mkdir, readdir } from "node:fs/promises";
+import {
+  copyFile,
+  mkdir,
+  readFile,
+  readdir,
+  writeFile,
+} from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
@@ -20,6 +26,7 @@ const stagingDirectory = join(
   `safe-build-action-${randomUUID()}`,
 );
 const schemaSourceDirectory = join(projectRoot, "schemas");
+const compiledSchemaDirectory = join(projectRoot, "dist", "schemas");
 const schemaOutputDirectory = join(outputDirectory, "schemas");
 const nccCli = join(
   projectRoot,
@@ -38,6 +45,22 @@ const schemaFilenames = [
   "quest.schema.json",
 ];
 const execFileAsync = promisify(execFile);
+
+async function normalizedSchema(filename) {
+  return (await readFile(join(schemaSourceDirectory, filename), "utf8")).replace(
+    /\r\n?/gu,
+    "\n",
+  );
+}
+
+await mkdir(compiledSchemaDirectory, { recursive: true });
+for (const filename of schemaFilenames) {
+  await writeFile(
+    join(compiledSchemaDirectory, filename),
+    await normalizedSchema(filename),
+    "utf8",
+  );
+}
 
 await execFileAsync(
   process.execPath,
@@ -79,12 +102,12 @@ try {
 } catch (error) {
   if (error.code !== "ENOENT") throw error;
 }
-if (
-  existingRootEntries.length > 0 &&
-  JSON.stringify(existingRootEntries) !== JSON.stringify(expectedRootEntries)
-) {
+const staleEntries = existingRootEntries.filter(
+  (entry) => !expectedRootEntries.includes(entry),
+);
+if (staleEntries.length > 0) {
   throw new Error(
-    `ACTION_BUNDLE_STALE_ASSET ${existingRootEntries.join(",")}`,
+    `ACTION_BUNDLE_STALE_ASSET stale=${staleEntries.join(",")} expected=${expectedRootEntries.join(",")}`,
   );
 }
 
@@ -94,9 +117,10 @@ for (const filename of stagingEntries) {
 }
 await mkdir(schemaOutputDirectory, { recursive: true });
 for (const filename of schemaFilenames) {
-  await copyFile(
-    join(schemaSourceDirectory, filename),
+  await writeFile(
     join(schemaOutputDirectory, filename),
+    await normalizedSchema(filename),
+    "utf8",
   );
 }
 
