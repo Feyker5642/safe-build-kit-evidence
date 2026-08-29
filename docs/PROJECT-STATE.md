@@ -243,6 +243,6 @@ M5 是產品主線；automation 不是新的 Milestone。
 
 1. 完成已選定 MIT license 的 private consistency / full / fresh-clone / secret-scan gate。
 2. Merge PR #2 後把 private repo 改名為 `safe-build-kit-evidence`，立即修正並 read-back本機 `origin`；再從 product allowlist 建立 canonical public `safe-build-kit`。
-3. Public 初始 main 使用 GitHub noreply identity；先建立 protection / required `Safe Build M4` 並取得 FAIL blocked → PASS mergeable receipt。
+3. Public 初始 main 使用 GitHub noreply identity；先以 non-draft benign canary PR 取得該 repo 的 `Safe Build M4` PASS / integration，再建立 active required rule，於同 PR 取得 deliberate FAIL blocked → workflow 還原後 PASS mergeable receipt。
 4. Enforcement 全綠後才建立 annotated `v0.1.0`、公開 Release、secret-scanning read-back與無 credential helper 的 anonymous exact-tag clone receipt。
 5. Automation prototype 不得阻塞或擴張 M5。
