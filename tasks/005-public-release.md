@@ -61,6 +61,7 @@
 - `tasks/001-foundation.md`
 - `docs/DECISIONS.md`
 - `docs/PROJECT-STATE.md`
+- `docs/BLUEPRINT.md`
 - `README.md`
 - `package.json`
 - `package-lock.json`
@@ -69,6 +70,33 @@
 - `tests/release.test.mjs`
 
 其他路徑全部唯讀。若 public audit 證明另一個路徑必須修改，先更新本 packet，不自行擴大白名單。
+
+## Recommended Clean Public File Set
+
+若 Public Route Gate 選擇 `CLEAN_PUBLIC_REPO`，M5B 只從已驗證 RC commit 複製以下產品檔案；這是白名單，不因 private source repo 日後新增檔案而自動擴大：
+
+- `.gitattributes`
+- `.gitignore`
+- `.github/workflows/m4-action-smoke.yml`
+- `README.md`
+- `LICENSE`（License Gate 通過後）
+- `package.json`
+- `package-lock.json`
+- `tsconfig.json`
+- `action.yml`
+- `action-dist/**`
+- `docs/BLUEPRINT.md`
+- `examples/**`
+- `schemas/**`
+- `scripts/build-action.mjs`
+- `scripts/copy-schemas.mjs`
+- `scripts/create-action-smoke-fixture.mjs`
+- `scripts/run-release-example.mjs`
+- `skills/safe-build-compiler/**`
+- `src/**`
+- `tests/**`
+
+不公開 private evidence / construction records：`docs/AUTOMATION.md`、`docs/BOOTSTRAP.md`、`docs/CONSTITUTION.md`、`docs/DECISIONS.md`、`docs/PROJECT-STATE.md`、`docs/ROADMAP.md`、`tasks/**`。這不是刪除；原檔與完整 Git history 繼續保留在 private evidence repo。M5A 會先把精確白名單輸出到本機暫存 staging，跑完 full gate 並保留 receipt；M5B 不得臨時多帶檔案。
 
 ## External-State Allowlist — M5B Only
 
@@ -120,6 +148,7 @@
 - `tasks/001-foundation.md`、README、PROJECT-STATE 的 status、test counts、M4 commits 與 M5 stage 一致。
 - `npm ci`、`npm audit`、完整 tests、bundle freshness、`git diff --check` 全綠；不得降低 111-test baseline 或增加 skips/todo。
 - 從 private remote 的全新 clone 可依 README 完整重跑；source worktree 保持 clean。
+- 推薦的 clean-public 白名單已在 repo 外暫存 staging 通過 `npm ci`、完整 tests、bundle freshness 與一鍵 release example；沒有依賴未公開的 private records。
 - 獨立 reviewer 檢查 public file set、release instructions、license consistency 與不誇大的 trust boundary。
 - M5A 關閉時 live repo 仍須為 private、零 tag、零 Release。
 

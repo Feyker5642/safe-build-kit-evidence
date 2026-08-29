@@ -175,7 +175,7 @@ Outputs 在合計不超過 512 KiB UTF-16 safety budget 時，保留 canonical `
 
 ## Repo 導覽
 
-- `docs/`：產品藍圖、決策與施工路線。
+- `docs/BLUEPRINT.md`：產品問題、元件、契約與明確 non-goals。
 - `skills/safe-build-compiler/`：需求編譯 Skill、格式參考與 Build Pack 模板。
 - `schemas/`：四份 Build Pack JSON Schema 與一份 Evidence Manifest Schema。
 - `examples/quote-intake/`：不含真實客戶資料的完整 Synthetic Example。
@@ -183,8 +183,9 @@ Outputs 在合計不超過 512 KiB UTF-16 safety budget 時，保留 canonical `
 - `tests/`：validate／verify／report／release example 的有效、無效與安全邊界測試。
 - `scripts/`：建置、Action fixture 與一鍵 release example 腳本。
 - `action.yml`、`action-dist/`：M4 Action contract 與不需 runtime install 的預建 bundle。
-- `tasks/001-foundation.md`、`tasks/004-github-action.md`、`tasks/005-public-release.md`：M0、M4 與 M5 工作範圍及驗收狀態。
 
-## 專案狀態
+## 版本與驗證
 
-M0 Foundation Commit：`35e0d67`。M1 validate 基準 Commit：`e53710c`。M2 closing Commit：`0356bad`。M3 contract／單次 execution／machine core／report command Commits：`e767264`、`34fade2`、`c33840d`、`8615540`。M4 全部 Commits：`7fce5d3`、`2b3a8e7`、`cb3ac25`、`1e635f7`、`6f62f78`、`2963a41`、`5cb44ee`、`70d9885`、`8e0965d`、`3f600cd`、`b717a06`；merge Commit：`f537a80`。M4 最終完整驗證為 111 tests、109 pass、0 fail、2 個既有 Windows skips、0 todo。Repository 目前仍是 private；產品主線正在執行 M5A Private Release Candidate，尚未公開、建立 tag 或 Release。
+`package.json` 的 V0.1 版本是 `0.1.0`。目前完整 source gate 為 114 tests、112 pass、0 fail、2 個既有 Windows skips、0 todo；其中包含 release example 的 PASS、故意竄改後 FAIL／1，以及另建乾淨 fixture 後恢復 PASS／0。
+
+正式 Release 的 annotated tag 才是可重現版本邊界；未帶 tag 的 branch checkout 應視為開發快照。Action consumer 即使使用版本 tag 辨識版本，正式 gate 仍應 pin 實際驗過的 full commit SHA。
