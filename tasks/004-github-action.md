@@ -114,6 +114,7 @@ Acceptance Gates 已有以下 receipts：
 - local baseline：103 tests、101 pass、0 fail、2 個既有 Windows skips。
 - local M4 full gate：110 tests、108 pass、0 fail、2 個既有 Windows skips、0 todo。
 - local bundle freshness reverse check：故意改 Action source 後 `git diff --quiet -- action-dist` exit 1；精確還原並重建後 exit 0。
+- cross-platform fresh clone：commit `70d9885` 從 GitHub 全新 clone 後，`npm ci`、110 tests、再次 `build:action` 全過；`git status --porcelain=v2` 空白。`action-dist/**` 以 LF checkout，避免 Windows／Ubuntu 重建產生假 dirty state。
 - isolated bundle：從 repo 外 temp directory 執行，沒有 repo `node_modules`，四態與 canonical execution 一致。
 - first GitHub cross-platform run：run `33224643843` 在 Action 前被 bundle gate 擋下；原因是 Windows／Ubuntu schema 換行造成 relocated asset hash 不同。修正為 action-only LF normalization，沒有把這張誤算成 Action canary。
 - GitHub red receipt：commit `6f62f78`、run `33224780094`；source gates、bundle freshness 與 fixture setup 全過，Action 因 deliberate `ARTIFACT_HASH_MISMATCH` 回 FAIL／1，job failure。
