@@ -2,7 +2,7 @@
 
 ## Status
 
-`M5B_IN_PROGRESS_FREE_BOUNDED_RISK_PENDING_PRIVACY_READBACK`
+`M5B_COMPLETED`
 
 ## Mode
 
@@ -60,7 +60,7 @@
 - Copyright：`Copyright (c) 2026 Feyker5642`。
 - Existing private repo target：`Feyker5642/safe-build-kit-evidence`。
 - Canonical public repo target：`Feyker5642/safe-build-kit`。
-- M5B attempt 1 已執行到 public / enforcement / anonymous receipts，但 final review 發現 GitHub synthetic merge commit 公開私人 email；已把該 attempt 改回 private 並改名保存，canonical public target 目前未建立。
+- M5B attempt 1 已執行到 public / enforcement / anonymous receipts，但 final review 發現 GitHub synthetic merge commit 公開私人 email；已把該 attempt 改回 private 並改名保存。Attempt 1 closeout 當時尚未建立 canonical public target；最終 attempt 2 結果記於下方 completion receipts。
 - Feyker 於 2026-08-29 明確選定免費 bounded-risk 路線：授權只開啟 GitHub account 的 `Keep my email addresses private`，並接受公開 enforcement 產生新 synthetic commits 時仍存在 GitHub 未保證的短暫曝露風險。這取代本輪 strict / paid 路線，但不放寬 noreply identity、secret scan 或任何其他硬停條件。
 
 ## Write Allowlist — M5A
@@ -232,7 +232,7 @@
 ## M5B Attempt 1 Receipts（not a completed release）
 
 - Private license gate：licensed source RC `f9276d1e96300a3cf1d5ab47a741852e0bea7b71`；PR #2 run `33230432553` success，merge commit `f3fe46b28d888b899755ac368344f8cd33239536`。Private fresh clone 為 115 tests、113 pass、0 fail、2 個既有 Windows skips、0 todo；audit 0、bundle clean、release example PASS；MIT template、`LICENSE`、package、lockfile、README 四處一致。Evidence repo 政名後保留 ID `1347946232`，本機 `origin` 已固定為 `safe-build-kit-evidence.git`。
-- Attempt provenance：release attempt repo ID `1350234165` 的 root `8824c7d3e41c2c7ed6c4d60239fcbddb213fb5e4` 無 parent、精確 52 files，tree `7e39189fd7109d442a2713bb536f5a1a13dc7cf1`。它與 private source RC 的排序 `mode / blob OID / path` manifest 52/52 相同、delta 0，manifest SHA-256 `b5d32fb54f155f659faf74204f3c5917c9188a59cf26b4c384e65db37af93624`。Final privacy finding 後已改為 PRIVATE 並改名 `safe-build-kit-release-attempt-1`；canonical `Feyker5642/safe-build-kit` 名稱目前未占用。
+- Attempt provenance：release attempt repo ID `1350234165` 的 root `8824c7d3e41c2c7ed6c4d60239fcbddb213fb5e4` 無 parent、精確 52 files，tree `7e39189fd7109d442a2713bb536f5a1a13dc7cf1`。它與 private source RC 的排序 `mode / blob OID / path` manifest 52/52 相同、delta 0，manifest SHA-256 `b5d32fb54f155f659faf74204f3c5917c9188a59cf26b4c384e65db37af93624`。Final privacy finding 後已改為 PRIVATE 並改名 `safe-build-kit-release-attempt-1`；attempt 1 closeout 當時 canonical `Feyker5642/safe-build-kit` 名稱未占用。
 - Public root gate：`npm ci`、115 tests（113 pass、0 fail、2 個既有 Windows skips、0 todo）、audit 0、bundle freshness、release example、MIT consistency、Gitleaks current tree / history 全綠。Root 與三個 canary commits 的 author / committer，以及 tagger，全部使用 `272388542+Feyker5642@users.noreply.github.com`。
 - Enforcement：ruleset `21781926` active、no bypass、PR required、0 required reviews、strict `Safe Build M4` context / GitHub Actions integration `15368`、禁止 default branch deletion / non-fast-forward。Canary PR #1 的 bootstrap run `33231007805` success；commit `d2642de` / run `33231108938` 真實 FAIL／1 且 PR `BLOCKED`；restore commit `4ada187` / run `33231167698` success，tree 精確等於 main，PR `CLEAN / MERGEABLE`。PR 已 close without merge；`codex/m5-enforcement-canary` branch 依 non-delete boundary 保留。
 - Release rehearsal on live GitHub：annotated tag `v0.1.0` object `c5e8db3a54057cbc70ed98adc58631f0c49fd675`，peeled target 是 root `8824c7d`；Release ID `378861466` 曾公開、非 draft、非 prerelease。`main` / tag history 只有單一 root commit；整個 attempt repo 另有保留的 canary evidence commits。
@@ -243,6 +243,20 @@
 - Private enforcement read-back：attempt 1 維持 PRIVATE 時，ruleset 與 classic branch-protection API 均回 HTTP 403：`Upgrade to GitHub Pro or make this repository public to enable this feature.` 因此目前不能在不可公開邊界內取得真實 required-check `BLOCKED → MERGEABLE` receipt。
 - Private enforcement reverse probe：只重用 attempt 1 的既有 canary branch / PR。Red `62f7d10` / run `33233285317` 真實 FAIL／exit 1，但 GitHub 回 `UNSTABLE / MERGEABLE`，沒有 required-rule `BLOCKED`；synthetic `74278dc` author 不是 noreply。Restore `bb6e451` / run `33233349478` success，branch tree 精確等於 `main`，PR `CLEAN / MERGEABLE`；synthetic `e0bc231` author仍不是 noreply。PR 已 close without merge、branch 保留、repo 持續 PRIVATE；全程未輸出實際 email。這直接拒絕 public-create-rule → private-enforce workaround。
 
+## M5B Attempt 2 Completion Receipts
+
+- **Account / risk Gate**：GitHub Emails 畫面先讀回 `Keep my email addresses private = Off`，依 Feyker 精確授權切為 `On`，畫面明列 web-based Git operations 使用 `272388542+Feyker5642@users.noreply.github.com`。本輪接受的是 GitHub Free 公開 enforcement 的 bounded residual risk，不改寫成官方 synthetic identity 保證。
+- **Canonical repository**：`Feyker5642/safe-build-kit`，repo ID `1350281265`。建立時為 PRIVATE / empty，未由 GitHub 自動加入 README、LICENSE 或 `.gitignore`；通過 private identity canary 後才改為 PUBLIC。
+- **Root provenance**：parentless root `2e6abe2bdf6ee31f4f2ca6ea84f0e367ca48090b`，tree `7e39189fd7109d442a2713bb536f5a1a13dc7cf1`，精確 52 files、author / committer 都是 numeric GitHub noreply。Tree 與 attempt 1 已驗證 product tree 相同，因此也沿用 licensed private RC 的 52/52、manifest delta 0 與 SHA-256 `b5d32fb54f155f659faf74204f3c5917c9188a59cf26b4c384e65db37af93624`；attempt 2 root 本身仍重新跑完整 gate。
+- **Private root gate**：`npm ci`、115 tests（113 pass、0 fail、2 個既有 Windows skips、0 todo）、audit 0、bundle freshness clean、release example `validate → verify → report` PASS、MIT 四處一致；Gitleaks 1 commit / 0 findings。
+- **Private identity canary**：opened head `d62ff87` / run `33234720739` success / synthetic `9d4c247`；synchronize head `9ea0c50` / run `33234771353` success / synthetic `825511a`。兩顆 synthetic 都是 account-noreply author + GitHub-noreply committer，PR 當時 `CLEAN / MERGEABLE`。
+- **Public governance**：Secret scanning / Push protection enabled；external-fork approval policy `all_external_contributors`。Ruleset `21785280` active、0 bypass、default branch、PR required、0 reviews、strict 唯一 `Safe Build M4` / integration `15368`，並禁止 deletion / non-fast-forward；完整 API read-back 相符。
+- **Required-check red / green**：exact 5-line tamper head `cdc9c2e` / run `33234941672` 真實 `failure`、canonical exit 1，PR `BLOCKED`；synthetic `1cc84f0` 兩端 noreply。Restore head `6d6fb52` / run `33235008489` success，workflow blob 與 branch tree 都精確等於 `main`，PR `CLEAN / MERGEABLE`；synthetic `0303135` 兩端 noreply。PR #1 已 close without merge，canary branch 保留、不刪除。
+- **Public identity surface**：未登入 GitHub API 對 5 顆 agent commits 與 4 顆 synthetic commits 全部 HTTP 200；9/9 author / committer 都落在 account-noreply 或 GitHub-noreply 類別。這是本次實測 receipt，不擴張為 GitHub 對未來 synthetic identity 的契約。
+- **Tag / Release**：annotated tag object `b3f3131b08e2b6eecd5495ab394f93eeb7d4f9c7`，tagger numeric noreply，peeled target 精確為 root `2e6abe2`。GitHub Release ID `378880444` 已由 draft 發布為公開 `v0.1.0`，非 prerelease，published at `2026-08-29T05:00:31Z`；repo、Release、ZIP 與 tar.gz 匿名 HTTP 均為 200。
+- **Anonymous exact-tag gate**：完全停用 credential helper / askpass / interactive login 後，`v0.1.0` tag object 與 peeled commit 均可解析；fresh clone 是 detached HEAD `2e6abe2`、52 files、clean。該 clone 重新通過 `npm ci`、115 / 113 / 0 / 2、audit 0、bundle freshness、release example PASS、MIT consistency 與 Gitleaks 1 commit / 0 findings。
+- **Final secret boundary**：公開 5 個內容 commits、PR metadata、4 份 Actions logs、annotated tag、Release 與 repo metadata 均由官方 Gitleaks `8.30.1` 掃描為 0 findings；GitHub alerts API 成功且 open alerts 0。四顆 synthetic merge commit 的 tree 均實測精確等於各自對應的 PR head tree，因此內容已由上述 5 個 head / root content scans 覆蓋；四顆 identity 另以 authenticated / anonymous API 逐 SHA 稽核。
+
 ## Exit
 
-M5B 尚未完成，但先前的 authority blocker 已解除：Feyker 已授權 `Keep my email addresses private` 並接受 GitHub Free 公開 enforcement 的 bounded residual risk。當前唯一前置 gate 是 account privacy 正向 read-back；通過後依本 packet 執行 private opened / synchronize identity canary，再進入短暫 public enforcement。Attempt 1 保留 private evidence、不刪除；任何非 noreply synthetic identity 都立即停止並改回 private，但不宣稱已公開的資料可被收回。
+M5B `COMPLETED`，M5 Public Release 可關閉。Canonical public `v0.1.0`、required-check red / green、公開 Release、final secret boundary 與匿名 exact-tag fresh-clone gate 均已實證；private evidence repo 與 attempt 1 保留，不刪除。下一個有價值的證據是真實 external consumer pilot，不是再跑一次 release / Harness rehearsal。
