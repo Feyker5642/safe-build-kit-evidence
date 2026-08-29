@@ -33,10 +33,10 @@ Safe Build Kit 不執行 Agent，不提供模型，不提供 Sandbox，不管理
 - 用 Safe Build Compiler Skill 把模糊需求整理成 Build Pack。
 - 支援 `personal` 與 `controlled` 兩種 Profile。
 - 以小型 JSON Schema 定義四份契約格式。
-- M1 提供確定性的 validate；M2 提供 Commit 對 Commit 的唯讀 verify；M3 把同一次 verify execution 投影成機器可讀 JSON 與離線 HTML。
+- M1 提供確定性的 validate；M2 提供 Commit 對 Commit的唯讀 verify；M3 把同一次 verify execution 投影成機器可讀 JSON 與離線 HTML；M4 把同一 execution 放進唯讀 GitHub pull request check。
 - 以清楚的 PASS、FAIL、BLOCKED、OPERATIONAL_ERROR 語意呈現結果。
 
-M0 已凍結文件、Schema、模板與 Synthetic Example；M1 已實作 `safe-build validate`；M2 已實作 `safe-build verify`；M3 已實作 `safe-build report`。
+M0 已凍結文件、Schema、模板與 Synthetic Example；M1 已實作 `safe-build validate`；M2 已實作 `safe-build verify`；M3 已實作 `safe-build report`；M4 已實作 bundled GitHub Action 並完成真實 PR red → green receipt。
 
 ## M1 使用方式
 
@@ -152,8 +152,8 @@ Outputs 保留 canonical `status`、`safe-build-exit-code`、`result-json` 與 `
 - `tests/`：validate／verify／report 的有效、無效與安全邊界測試。
 - `scripts/`：建置時複製固定 Schema 的必要腳本。
 - `action.yml`、`action-dist/`：M4 Action contract 與不需 runtime install 的預建 bundle。
-- `tasks/001-foundation.md`：M0 工作範圍與驗收狀態。
+- `tasks/001-foundation.md`、`tasks/004-github-action.md`：M0 與 M4 工作範圍及驗收狀態。
 
 ## 專案狀態
 
-M0 Foundation Commit：`35e0d67`。M1 validate 基準 Commit：`e53710c`。M2 closing Commit：`0356bad`。M3 單次 execution／machine core／report command 的實作 Commits：`34fade2`、`c33840d`、`8615540`。Repository 已有 private GitHub Remote。
+M0 Foundation Commit：`35e0d67`。M1 validate 基準 Commit：`e53710c`。M2 closing Commit：`0356bad`。M3 單次 execution／machine core／report command 的實作 Commits：`34fade2`、`c33840d`、`8615540`。M4 contract／Action／workflow／cross-platform fix／green restore Commits：`7fce5d3`、`2b3a8e7`、`cb3ac25`、`6f62f78`、`2963a41`。Repository 已有 private GitHub Remote；目前產品主線是 M5 Public Release。

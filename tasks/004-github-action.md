@@ -2,7 +2,7 @@
 
 ## Status
 
-`IN_PROGRESS`
+`CLOSED`
 
 ## Mode
 
@@ -107,4 +107,16 @@
 
 ## Exit
 
-只有 Acceptance Gates 有實際 receipts 後，才把 `docs/PROJECT-STATE.md` 的 M4 標成 CLOSED；Action code green 但尚無 GitHub red → green，不算完成。
+Acceptance Gates 已有以下 receipts：
+
+- local baseline：103 tests、101 pass、0 fail、2 個既有 Windows skips。
+- local M4 full gate：110 tests、108 pass、0 fail、2 個既有 Windows skips、0 todo。
+- local bundle freshness reverse check：故意改 Action source 後 `git diff --quiet -- action-dist` exit 1；精確還原並重建後 exit 0。
+- isolated bundle：從 repo 外 temp directory 執行，沒有 repo `node_modules`，四態與 canonical execution 一致。
+- first GitHub cross-platform run：run `33224643843` 在 Action 前被 bundle gate 擋下；原因是 Windows／Ubuntu schema 換行造成 relocated asset hash 不同。修正為 action-only LF normalization，沒有把這張誤算成 Action canary。
+- GitHub red receipt：commit `6f62f78`、run `33224780094`；source gates、bundle freshness 與 fixture setup 全過，Action 因 deliberate `ARTIFACT_HASH_MISMATCH` 回 FAIL／1，job failure。
+- GitHub green receipt：commit `2963a41`、run `33224845542`；移除 canary 後所有 steps success，Action outputs PASS／0。
+- GitHub permissions：workflow 只有 `contents: read`、無 secrets、GitHub-hosted runner、`pull_request`、pinned external Actions。
+- repository enforcement boundary：private repository 目前方案不提供 ruleset / required status check；因此只宣稱「非 PASS check 不會錯誤綠燈」，不宣稱阻止 Merge。
+
+M4 可在目前權限與產品邊界內完成的範圍已關閉；下一個產品里程碑是 M5 Public Release。
